@@ -147,22 +147,23 @@ Before deploying, the presenter chooses a customer from a drop-down and then one
 
 ---
 
-### User Story 9 - Expand steps to see sub-steps (Priority: P2)
+### User Story 9 - Group steps under headings (Priority: P2)
 
-Each plan has 6 top-level steps that give the audience a simple, high-level view of the deployment. The presenter can expand any step to reveal its sub-steps (for example 4 each) and the detail inside them, and collapse it again. During a run, collapsed steps still show their overall status and progress, so the audience can follow the big picture and drill into the detail when they choose.
+The steps of a plan are grouped under headings (for example "Environment readiness", "Data and configuration", "Service checks") to make the display clearer. Each plan shows about 6 headings with roughly 4 steps under each. The presenter can expand any heading to see its steps and collapse it again. During a run, a collapsed heading still shows its overall status and progress, so the audience can follow the big picture and drill into the detail when they choose. The grouping is only for presentation: every step still has its own sequence number and prerequisites, and the order of execution is not changed by it.
 
 **Why this priority**: It lets the same demo work at two levels, a quick overview and a detailed walkthrough, depending on the audience and the time available.
 
-**Independent Test**: Can be tested with a plan of 6 steps with 4 sub-steps each, confirming that steps start collapsed, expand to show their sub-steps, and that a running step's progress is visible without expanding.
+**Independent Test**: Can be tested with a plan of 6 headings with 4 steps each, confirming that headings start collapsed, expand to show their steps, that a running heading's progress is visible without expanding, and that a step can depend on a step under a different heading.
 
 **Acceptance Scenarios**:
 
-1. **Given** a plan is opened, **When** the step list appears, **Then** it shows 6 steps, all collapsed, each indicating it has sub-steps and how many.
-2. **Given** a step is collapsed, **When** the presenter expands it, **Then** its sub-steps appear with their name, description, owner group, action type, requirement level and prerequisites.
-3. **Given** a run is in progress and a step is collapsed, **When** its sub-steps complete one by one, **Then** the collapsed step shows its status and progress (for example 2 of 4 done) updating live.
-4. **Given** a step is collapsed, **When** one of its sub-steps needs approval or fails, **Then** the collapsed step clearly shows it needs attention.
-5. **Given** the presenter chooses expand all, **When** the view updates, **Then** every step shows its sub-steps, and collapse all returns to the 6-step overview.
-6. **Given** a sub-step is selected, **When** the presenter views it, **Then** they see its own live log, and a finished run in history shows the same sub-step detail.
+1. **Given** a plan is opened, **When** the step list appears, **Then** it shows the group headings, all collapsed, each indicating how many steps it holds.
+2. **Given** a heading is collapsed, **When** the presenter expands it, **Then** its steps appear with their name, description, owner group, action type, requirement level and prerequisites.
+3. **Given** a run is in progress and a heading is collapsed, **When** its steps complete one by one, **Then** the collapsed heading shows its status and progress (for example 2 of 4 done) updating live.
+4. **Given** a heading is collapsed, **When** one of its steps needs approval or fails, **Then** the collapsed heading clearly shows it needs attention.
+5. **Given** the presenter chooses expand all, **When** the view updates, **Then** every heading shows its steps, and collapse all returns to the headings-only overview.
+6. **Given** a step has a prerequisite under a different heading, **When** the run proceeds, **Then** the step waits for that prerequisite exactly as it would within its own heading.
+7. **Given** a step is selected, **When** the presenter views it, **Then** they see its own live log, and a finished run in history shows the same grouped view and step detail.
 
 ---
 
@@ -180,12 +181,13 @@ Each plan has 6 top-level steps that give the audience a simple, high-level view
 - The presenter changes the customer selection: the environment drop-down resets so an environment from a different customer can never be chosen.
 - One customer's run fails or is aborted while others are running: the other runs carry on unaffected.
 - Many customers are running at once and several need approval: each pending approval is clearly attributed to its customer and plan so the presenter approves the right one.
-- A sub-step lists a prerequisite that is not one of its siblings, does not exist, or forms a cycle: the plan is rejected with a message naming the step and sub-step.
-- Two sub-steps in the same step share a sequence number: the plan is rejected (the same number may be reused in different steps).
-- A step has an empty sub-step list: it is treated as having no sub-steps and must have its own action type.
-- A sub-step fails or needs approval while its step is collapsed: the collapsed step clearly flags it so it cannot be missed, and the presenter can act on it from the summary or after expanding.
-- A mandatory step contains only optional sub-steps, or an optional step contains mandatory sub-steps: each level follows its own requirement level, and the plan view makes the combination visible.
-- A step with sub-steps is aborted partway: finished sub-steps keep their results and the rest are marked not run.
+- A step has no group heading: the plan is rejected with a message naming the step.
+- Two headings differ only by capitalisation or spacing: they are treated as the same heading so one group is not split in two.
+- A heading would hold no steps: it is not shown.
+- A step in one group depends on a step in another group: allowed and shown normally, since groups do not affect ordering.
+- A step fails or needs approval while its heading is collapsed: the collapsed heading clearly flags it so it cannot be missed, and the presenter can act on it from the summary or after expanding.
+- A group contains a mix of mandatory and optional steps: each step follows its own requirement level, and the group only summarises them.
+- A run is aborted partway: finished steps keep their results and the rest are marked not run, and each heading reflects this.
 - The presenter closes or reloads the page during a run: the run is not silently lost; its state is recorded as interrupted in history.
 - The history file is missing, unreadable or corrupted: the application still starts and shows an empty history with a notice.
 - Many steps run in parallel: the display stays readable and every running step is visible.
@@ -194,11 +196,11 @@ Each plan has 6 top-level steps that give the audience a simple, high-level view
 
 ### Functional Requirements
 
-- **FR-001**: System MUST load plans from JSON files, where each plan contains a name, a description and an ordered array of Steps.
-- **FR-002**: Each Step MUST have a name, description, owner group, sequence number, a requirement level (mandatory or optional), a list of prerequisite sequence numbers (which may be empty) and a set of parameters. A step MUST also have an action type unless it is broken down into sub-steps, in which case its sub-steps carry the action types.
+- **FR-001**: System MUST load plans from JSON files, where each plan contains a name, a description and an array of Steps, each of which belongs to a named group heading.
+- **FR-002**: Each Step MUST have a name, description, owner group, action type, sequence number, a requirement level (mandatory or optional), a list of prerequisite sequence numbers (which may be empty), a set of parameters and a group heading. Sequence numbers and prerequisites apply across the whole plan, whichever group a step is in.
 - **FR-003**: System MUST display all available plans as cards on a start screen and allow the presenter to select one.
-- **FR-004**: System MUST show the full list of steps for a selected plan, including each step's details and prerequisites, before a run starts.
-- **FR-005**: System MUST validate a plan before allowing a run and report problems (invalid JSON, missing fields, unknown action types, duplicate sequence numbers, missing prerequisites, circular dependencies) without affecting other plans.
+- **FR-004**: System MUST show the steps of a selected plan under their group headings, including each step's details and prerequisites, before a run starts.
+- **FR-005**: System MUST validate a plan before allowing a run and report problems (invalid JSON, missing fields including a missing group heading, unknown action types, duplicate sequence numbers, missing prerequisites, circular dependencies) without affecting other plans.
 - **FR-006**: System MUST only start a step once all of its prerequisite steps have completed (or, for optional steps only, been skipped).
 - **FR-007**: System MUST start independent unlocked steps at the same time and show them running together.
 - **FR-008**: System MUST show each step's current status (waiting, running, awaiting approval, completed, failed, skipped, not run) and update it live during a run.
@@ -227,27 +229,26 @@ Each plan has 6 top-level steps that give the audience a simple, high-level view
 - **FR-031**: System MUST provide an equivalent "Add environment" action for an existing customer, with the same show-only behaviour.
 - **FR-032**: Customers and their environments MUST be stored in their own JSON file, separate from plan files, and loaded when the application starts.
 - **FR-033**: The demo MUST ship with a customer file containing several customers, each with several environments, so that multi-customer and multi-environment deployments can be shown without any setup.
-- **FR-034**: A step MAY contain a list of sub-steps. Each sub-step MUST have the same fields as a step (name, description, owner group, action type, sequence number, requirement level, prerequisites and parameters), with its sequence number and prerequisites relating only to its sibling sub-steps within the same parent.
-- **FR-035**: The demo MUST ship with plans of 6 top-level steps, where each step can be expanded to reveal sub-steps (for example 4 each).
-- **FR-036**: In the plan view and during a run, the presenter MUST be able to expand and collapse each step individually, and expand or collapse all steps at once. Steps MUST start collapsed.
-- **FR-037**: A collapsed step MUST show a summary of its sub-steps without expanding: its overall status, how many sub-steps are finished out of the total, and a clear marker when any sub-step is running, awaiting approval or failed.
-- **FR-038**: A step's status MUST be derived from its sub-steps: running while any sub-step is running, completed when all mandatory sub-steps have completed (optional sub-steps may be completed or skipped), failed when a mandatory sub-step has failed and not been recovered, and aborted or not run accordingly.
-- **FR-039**: Sub-steps MUST follow all the same behaviour as steps: dependency ordering and parallelism among siblings, mandatory or optional handling, manual approval with owner group notifications, failure with retry, skip (optional only) and abort, live logs and simulated action types.
-- **FR-040**: A step MUST NOT start until all its prerequisite steps are completed (or skipped when optional), and its sub-steps MUST NOT start before the step itself is unlocked.
-- **FR-041**: Sub-steps MUST be included in saved run history, with their own status, attempts and logs, and be viewable when a past run is opened.
-- **FR-042**: Only one level of sub-steps is required; sub-steps of sub-steps are out of scope.
+- **FR-034**: Each step MUST belong to exactly one group, identified by a heading stored with the step in the plan file. Groups exist only to organise the display: they MUST NOT affect ordering, prerequisites, owner group, requirement level, parameters or how any step runs.
+- **FR-035**: Groups MUST be shown in the order of their earliest step by sequence number, and steps within a group in sequence order. Steps in different groups MAY run in parallel and MAY depend on each other.
+- **FR-036**: The demo MUST ship with plans organised into about 6 groups of about 4 steps each.
+- **FR-037**: In the plan view and during a run, the presenter MUST be able to expand and collapse each group individually, and expand or collapse all groups at once. Groups MUST start collapsed.
+- **FR-038**: A collapsed group MUST show a summary without expanding: its overall status, how many of its steps are finished out of the total, and a clear marker when any of its steps is running, awaiting approval or failed.
+- **FR-039**: A group's status is for display only and MUST be derived from its steps: waiting when none has started, running while any step is running, needs attention when any step is awaiting approval or failed, and completed when all its mandatory steps have completed (optional steps may be completed or skipped).
+- **FR-040**: Saved run history MUST keep each step's group heading so past runs are viewable with the same grouping.
+- **FR-041**: Only one level of grouping is required; groups within groups are out of scope.
 
 ### Key Entities *(include if feature involves data)*
 
-- **Plan**: A named collection of Steps that describes how to bring up one kind of environment. Has a name, description and an ordered list of steps.
-- **Step**: One top-level unit of work in a plan. Has a name, description, owner group, sequence number, requirement level (mandatory or optional), prerequisite sequence numbers, parameters, and either an action type or a list of sub-steps.
-- **Sub-step**: A smaller unit of work inside a step, with the same fields as a step. Its sequence number and prerequisites relate only to the other sub-steps in the same step. A step's status is derived from its sub-steps.
+- **Plan**: A named collection of Steps, shown under group headings, that describes how to bring up one kind of environment. Has a name, description and an array of steps.
+- **Step**: One unit of work in a plan. Has a name, description, owner group, action type, sequence number, requirement level (mandatory or optional), prerequisite sequence numbers, parameters and a group heading.
+- **Group**: A heading under which related steps are displayed together. Has only a name and its steps; it carries no behaviour of its own and its status is derived from its steps.
 - **Customer**: A named customer that environments are deployed for. Has a name and several environments. Held in a separate customer file.
 - **Environment**: A named deployment target belonging to one customer (for example Production, Staging, UAT). Each run targets exactly one environment, and an environment has at most one active run at a time.
 - **Owner Group**: The team responsible for a step (for example platform, QA, support). Used for notifications on manual steps and for display.
 - **Action Type**: The kind of work a step represents: automated script or pipeline run, API call, manual task, verification or health check, run an AI skill.
 - **Run**: One execution of a plan for one customer. Has a customer, an environment, a plan, start and end times, overall outcome and one Step Result per step.
-- **Step Result**: The outcome of one step or sub-step within a run: status, attempts, timestamps and log output. A step's result includes the results of its sub-steps.
+- **Step Result**: The outcome of one step within a run: status, attempts, timestamps and log output.
 - **Run History**: The saved collection of finished Runs, stored locally.
 
 ## Success Criteria *(mandatory)*
@@ -255,7 +256,7 @@ Each plan has 6 top-level steps that give the audience a simple, high-level view
 ### Measurable Outcomes
 
 - **SC-001**: A presenter can go from the start screen to a running plan in under 30 seconds and 3 selections.
-- **SC-002**: A complete run of a sample plan of 6 steps with about 4 sub-steps each finishes in under 3 minutes, with no manual intervention other than approvals, so it fits comfortably in a meeting.
+- **SC-002**: A complete run of a sample plan of about 6 groups with about 4 steps each (about 24 steps) finishes in under 3 minutes, with no manual intervention other than approvals, so it fits comfortably in a meeting.
 - **SC-003**: In 100% of runs, no step starts before all of its prerequisites have completed or been skipped.
 - **SC-004**: A first-time viewer can correctly say which steps are running, waiting, blocked and finished from the display alone, without the presenter explaining the legend.
 - **SC-005**: The presenter can demonstrate a failure, retry, skip and abort during one session, each reachable in no more than 2 actions after the failure appears.
@@ -266,7 +267,7 @@ Each plan has 6 top-level steps that give the audience a simple, high-level view
 - **SC-010**: In 100% of tested cases, a failed mandatory step never offers skip, and a failed optional step does.
 - **SC-011**: The demo opens with at least 3 customers, each with at least 3 environments, selectable from drop-downs with no setup.
 - **SC-012**: The add customer and add environment dialogs can be opened and closed within 2 actions each, and never change the saved customer file.
-- **SC-013**: A viewer can tell the status and progress of every one of the 6 steps from the collapsed view alone, and can reach any sub-step's details in no more than 2 actions.
+- **SC-013**: A viewer can tell the status and progress of every group from the collapsed view alone, and can reach any step's details in no more than 2 actions.
 
 ## Assumptions
 
@@ -278,9 +279,9 @@ Each plan has 6 top-level steps that give the audience a simple, high-level view
 - Only optional steps can be skipped. When an optional step is skipped, its dependents proceed as if the prerequisite were satisfied, and the skip is shown clearly in the run and history. A mandatory step must complete for its run to complete.
 - Customers and their environments are simple named labels held in a separate local JSON file that the presenter can edit by hand; no real customer data, billing or access control is involved. A starter file with several customers, each with several environments, ships with the demo.
 - The add customer and add environment dialogs are visual only for v1 and do not save anything; the JSON file is the source of truth.
-- Sample plans have 6 top-level steps with roughly 4 sub-steps each (about 24 sub-steps in total); this is a guide, and a step may have more or fewer sub-steps or none.
-- Sub-steps are shown inline under their step and nest one level only. Parallelism applies among steps and among sibling sub-steps.
-- A step that contains sub-steps has no action type of its own; its sub-steps do the work.
+- Sample plans have about 6 groups with roughly 4 steps each (about 24 steps in total); this is a guide, and a group may hold more or fewer steps.
+- Grouping is purely presentational and one level deep. Execution, ordering, parallelism and prerequisites work on individual steps across the whole plan, exactly as if there were no groups.
+- Each step stores its group heading in the step data. The exact shape of the plan file is decided in planning, and a flat list of steps that each carry a group heading is the working assumption.
 - Parallel execution is bounded only by dependencies; there is no limit on concurrent steps in v1.
 - Run history is kept in a local file with no automatic deletion; no multi-user access, export or sharing is in scope for v1.
 - Owner groups are labels used for display and simulated notifications; no real notification is sent and no group-based access control is enforced.
