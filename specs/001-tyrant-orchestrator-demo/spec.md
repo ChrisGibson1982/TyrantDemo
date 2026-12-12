@@ -74,7 +74,7 @@ A step can fail during a run. Tyrant shows the failure clearly, with its log out
 2. **Given** a step has failed, **When** the presenter chooses retry, **Then** the step runs again and, if it succeeds, the run continues.
 3. **Given** an optional step has failed, **When** the presenter chooses skip, **Then** the step is marked skipped and its dependents proceed as if it were satisfied.
 4. **Given** a mandatory step has failed, **When** the failure options are shown, **Then** only retry and abort are offered and skip is not available.
-4. **Given** a step has failed, **When** the presenter chooses abort, **Then** the run stops, remaining steps are marked not run, and the run is recorded as aborted.
+5. **Given** a step has failed, **When** the presenter chooses abort, **Then** the run stops, remaining steps are marked not run, and the run is recorded as aborted.
 
 ---
 

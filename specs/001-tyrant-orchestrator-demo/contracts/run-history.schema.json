@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tyrant/run-history.schema.json",
+  "title": "Tyrant run history file",
+  "description": "data/history/runs.json. Only finished runs are saved. Names are copied into each run so history stays readable if plans or customers change.",
+  "type": "object",
+  "required": ["version", "runs"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "runs": { "type": "array", "items": { "$ref": "#/$defs/run" } }
+  },
+  "$defs": {
+    "run": {
+      "type": "object",
+      "required": ["id", "customerId", "customerName", "environmentId", "environmentName", "planId", "planName", "startedAt", "endedAt", "outcome", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "environmentId": { "type": "string" },
+        "environmentName": { "type": "string" },
+        "planId": { "type": "string" },
+        "planName": { "type": "string" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "endedAt": { "type": "string", "format": "date-time" },
+        "outcome": { "enum": ["completed", "failed", "aborted", "interrupted"] },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/stepResult" } },
+        "notifications": { "type": "array", "items": { "$ref": "#/$defs/notification" } }
+      }
+    },
+    "stepResult": {
+      "type": "object",
+      "required": ["sequence", "group", "name", "ownerGroup", "actionType", "requirement", "status", "attempts", "log"],
+      "additionalProperties": false,
+      "properties": {
+        "sequence": { "type": "integer" },
+        "group": { "type": "string" },
+        "name": { "type": "string" },
+        "ownerGroup": { "type": "string" },
+        "actionType": { "enum": ["script", "api", "manual", "healthCheck", "aiSkill"] },
+        "requirement": { "enum": ["mandatory", "optional"] },
+        "status": { "enum": ["waiting", "running", "awaitingApproval", "completed", "failed", "skipped", "notRun"] },
+        "attempts": { "type": "integer", "minimum": 0 },
+        "startedAt": { "type": ["string", "null"], "format": "date-time" },
+        "endedAt": { "type": ["string", "null"], "format": "date-time" },
+        "log": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["at", "level", "text"],
+            "additionalProperties": false,
+            "properties": {
+              "at": { "type": "string", "format": "date-time" },
+              "level": { "enum": ["info", "warn", "error"] },
+              "text": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "notification": {
+      "type": "object",
+      "required": ["at", "ownerGroup", "sequence", "message", "resolved"],
+      "additionalProperties": false,
+      "properties": {
+        "at": { "type": "string", "format": "date-time" },
+        "ownerGroup": { "type": "string" },
+        "sequence": { "type": "integer" },
+        "message": { "type": "string" },
+        "resolved": { "type": "boolean" }
+      }
+    }
+  }
+}
