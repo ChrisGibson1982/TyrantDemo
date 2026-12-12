@@ -32,4 +32,5 @@
 ## Notes
 
 - The only technology mention is in Assumptions (a .NET web application, already chosen by the presenter); it is recorded as a constraint and deferred to planning, not specified as design.
-- Skipped-prerequisite behaviour is an assumption (dependents proceed). Revisit in `/speckit-clarify` if a different rule is wanted.
+- Updated 2026-12-12: steps are mandatory or optional (only optional steps can be skipped), and several customers can deploy at once, each as an independent run on its own plan.
+- Assumption to confirm: where the customer list comes from (currently a simple editable local list) and the practical cap of about 6 simultaneous deployments on screen.

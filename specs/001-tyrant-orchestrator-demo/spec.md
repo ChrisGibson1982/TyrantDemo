@@ -72,7 +72,8 @@ A step can fail during a run. Tyrant shows the failure clearly, with its log out
 
 1. **Given** a step is configured to fail, **When** it runs, **Then** it shows as failed with an error in its log and the run pauses on the failure.
 2. **Given** a step has failed, **When** the presenter chooses retry, **Then** the step runs again and, if it succeeds, the run continues.
-3. **Given** a step has failed, **When** the presenter chooses skip, **Then** the step is marked skipped and dependents are handled according to the plan's rules for skipped prerequisites.
+3. **Given** an optional step has failed, **When** the presenter chooses skip, **Then** the step is marked skipped and its dependents proceed as if it were satisfied.
+4. **Given** a mandatory step has failed, **When** the failure options are shown, **Then** only retry and abort are offered and skip is not available.
 4. **Given** a step has failed, **When** the presenter chooses abort, **Then** the run stops, remaining steps are marked not run, and the run is recorded as aborted.
 
 ---
@@ -109,13 +110,35 @@ After a run finishes, its outcome is saved to a local file. The presenter can op
 
 ---
 
+### User Story 7 - Deploy several customers at once (Priority: P1)
+
+The presenter starts deployments for several customers together, each on the plan that suits them. For example, customer 1 deploys using plan 1 while customers 2 and 3 deploy using plan 2. An overview shows every active deployment side by side, and the presenter can open any one to see its steps, logs and approvals, then return to the overview.
+
+**Why this priority**: Deploying many customers in parallel is how the real process is used, and it is a key part of the concept being explained.
+
+**Independent Test**: Can be tested by starting customer 1 on plan 1 and customers 2 and 3 on plan 2, confirming all three run at the same time, and that failing or approving a step in one has no effect on the others.
+
+**Acceptance Scenarios**:
+
+1. **Given** the presenter chooses customers and a plan for each, **When** they start the deployments, **Then** one independent run begins per customer and all appear in the overview.
+2. **Given** customers 2 and 3 are both running plan 2, **When** customer 2's run fails on a step, **Then** customer 3's run keeps going and customer 2's failure is flagged in the overview.
+3. **Given** several runs are awaiting approval, **When** the presenter views the overview, **Then** each pending approval shows its customer and plan, and approving one affects only that customer's run.
+4. **Given** a customer already has an active run, **When** the presenter tries to start another for the same customer, **Then** it is refused with a clear message.
+5. **Given** the overview is showing, **When** the presenter opens one deployment, **Then** they see that run's full step view and can return to the overview.
+
+---
+
 ### Edge Cases
 
 - A plan file is missing required fields, is not valid JSON, or has an unrecognised action type: the plan is shown as unavailable with a clear message, and other plans remain usable.
 - A step lists a prerequisite sequence number that does not exist, or the prerequisites form a cycle: the plan is rejected before running, with a message identifying the problem.
 - Two steps share the same sequence number: the plan is rejected with a message.
 - A plan contains no steps: it is shown on the start screen but cannot be started.
-- A step is skipped and another step depends on it: behaviour follows a single documented rule (see Assumptions).
+- A step is skipped and another step depends on it: only optional steps can be skipped, and their dependents proceed as if the prerequisite were satisfied, with the skip shown clearly.
+- A step has no requirement level or an invalid one: the plan is rejected with a message.
+- The same customer is selected for two deployments at once: the second is refused with a message while the first is active.
+- One customer's run fails or is aborted while others are running: the other runs carry on unaffected.
+- Many customers are running at once and several need approval: each pending approval is clearly attributed to its customer and plan so the presenter approves the right one.
 - The presenter closes or reloads the page during a run: the run is not silently lost; its state is recorded as interrupted in history.
 - The history file is missing, unreadable or corrupted: the application still starts and shows an empty history with a notice.
 - Many steps run in parallel: the display stays readable and every running step is visible.
@@ -125,33 +148,41 @@ After a run finishes, its outcome is saved to a local file. The presenter can op
 ### Functional Requirements
 
 - **FR-001**: System MUST load plans from JSON files, where each plan contains a name, a description and an ordered array of Steps.
-- **FR-002**: Each Step MUST have a name, description, owner group, action type, sequence number, a list of prerequisite sequence numbers (which may be empty) and a set of parameters.
+- **FR-002**: Each Step MUST have a name, description, owner group, action type, sequence number, a requirement level (mandatory or optional), a list of prerequisite sequence numbers (which may be empty) and a set of parameters.
 - **FR-003**: System MUST display all available plans as cards on a start screen and allow the presenter to select one.
 - **FR-004**: System MUST show the full list of steps for a selected plan, including each step's details and prerequisites, before a run starts.
 - **FR-005**: System MUST validate a plan before allowing a run and report problems (invalid JSON, missing fields, unknown action types, duplicate sequence numbers, missing prerequisites, circular dependencies) without affecting other plans.
-- **FR-006**: System MUST only start a step once all of its prerequisite steps have completed (or been skipped, per the assumed rule).
+- **FR-006**: System MUST only start a step once all of its prerequisite steps have completed (or, for optional steps only, been skipped).
 - **FR-007**: System MUST start independent unlocked steps at the same time and show them running together.
 - **FR-008**: System MUST show each step's current status (waiting, running, awaiting approval, completed, failed, skipped, not run) and update it live during a run.
 - **FR-009**: System MUST show overall run progress and a live log for each step.
 - **FR-010**: System MUST support these action types: automated script or pipeline run, API call, manual task, verification or health check, and run an AI skill.
 - **FR-011**: System MUST simulate every action type; it MUST NOT perform real deployments, call real services or call a real AI model, and MUST make clear it is a simulation.
 - **FR-012**: For manual task steps, System MUST display a simulated notification to the step's owner group and pause the step until the presenter approves it.
-- **FR-013**: When a step fails, System MUST pause that branch of the run, show the failure and its log, and offer retry, skip and abort.
+- **FR-013**: When a step fails, System MUST pause that branch of the run, show the failure and its log, and offer retry and abort. Skip MUST be offered only when the step is optional; a failed mandatory step can never be skipped.
 - **FR-014**: System MUST allow the presenter to configure or script which steps fail, and on which attempts, so failure and recovery can be shown on demand.
-- **FR-015**: Aborting a run MUST stop all running and pending steps and record the run as aborted.
+- **FR-015**: Aborting a run MUST stop all running and pending steps of that run only, and record the run as aborted. Other runs, including those for other customers, MUST be unaffected.
 - **FR-016**: System MUST produce believable simulated log output for each step, including a simulated result for AI skill steps.
 - **FR-017**: System MUST save a record of every finished run (completed, failed, aborted or interrupted) to a local file, including plan used, start and end times, overall outcome and per-step results and logs.
 - **FR-018**: System MUST provide a history view listing past runs and allowing a run's details to be opened, and past runs MUST persist across application restarts.
 - **FR-019**: System MUST remain usable if the history file is missing or corrupted.
 - **FR-020**: System MUST be legible when projected on a screen in a meeting: large readable status indicators, clear step states and no reliance on small text to follow a run.
+- **FR-021**: System MUST show each step's requirement level (mandatory or optional) in the plan view and during a run.
+- **FR-022**: System MUST treat each deployment as a run for exactly one customer and one plan, and MUST allow several runs to be active at the same time.
+- **FR-023**: The presenter MUST be able to start deployments for one or more customers in a single action, choosing the plan for each customer, so that different customers can run different plans at once (for example, customer 1 on plan 1 while customers 2 and 3 run plan 2) and several customers can share the same plan.
+- **FR-024**: Runs MUST be fully independent: each has its own step states, logs, progress, approvals, failures and outcome, and nothing in one run changes another.
+- **FR-025**: System MUST provide an overview showing all active deployments, with customer, plan, overall progress and any step needing attention (awaiting approval or failed), and let the presenter open any one to see its detail.
+- **FR-026**: System MUST NOT allow more than one active run for the same customer at the same time.
+- **FR-027**: Every saved run record and history entry MUST identify its customer, and the history view MUST be filterable by customer.
 
 ### Key Entities *(include if feature involves data)*
 
 - **Plan**: A named collection of Steps that describes how to bring up one kind of environment. Has a name, description and an ordered list of steps.
-- **Step**: One unit of work in a plan. Has a name, description, owner group, action type, sequence number, prerequisite sequence numbers and parameters.
+- **Step**: One unit of work in a plan. Has a name, description, owner group, action type, sequence number, requirement level (mandatory or optional), prerequisite sequence numbers and parameters.
+- **Customer**: The customer an environment is being deployed for. Each run belongs to one customer, and a customer has at most one active run at a time.
 - **Owner Group**: The team responsible for a step (for example platform, QA, support). Used for notifications on manual steps and for display.
 - **Action Type**: The kind of work a step represents: automated script or pipeline run, API call, manual task, verification or health check, run an AI skill.
-- **Run**: One execution of a plan. Has a plan, start and end times, overall outcome and one Step Result per step.
+- **Run**: One execution of a plan for one customer. Has a customer, a plan, start and end times, overall outcome and one Step Result per step.
 - **Step Result**: The outcome of one step within a run: status, attempts, timestamps and log output.
 - **Run History**: The saved collection of finished Runs, stored locally.
 
@@ -167,6 +198,8 @@ After a run finishes, its outcome is saved to a local file. The presenter can op
 - **SC-006**: 100% of finished runs appear in the history view, including after the application is restarted.
 - **SC-007**: A new plan can be added by creating a JSON file only, with no other changes, and it appears on the start screen at next load.
 - **SC-008**: An invalid plan is identified with a specific, readable problem description in 100% of tested invalid cases, and never prevents valid plans from loading.
+- **SC-009**: The presenter can start three customer deployments across two different plans in one action, and all three progress at the same time with no step in one run affecting another.
+- **SC-010**: In 100% of tested cases, a failed mandatory step never offers skip, and a failed optional step does.
 
 ## Assumptions
 
@@ -175,9 +208,10 @@ After a run finishes, its outcome is saved to a local file. The presenter can op
 - Technology and hosting choices are made in the planning phase. The presenter has already chosen a .NET web application shown live on screen.
 - Plan files are stored in a known local folder, and adding or editing a plan means editing JSON files by hand.
 - Simulated step durations and log content are generated or scripted so runs are repeatable; step parameters may influence durations, outcomes and log text.
-- When a step is skipped, its dependents proceed as if the prerequisite were satisfied, and the skip is shown clearly in the run and history.
+- Only optional steps can be skipped. When an optional step is skipped, its dependents proceed as if the prerequisite were satisfied, and the skip is shown clearly in the run and history. A mandatory step must complete for its run to complete.
+- Customers are simple named labels (for example "Customer 1") held in a local list the presenter can edit; no customer data, billing or access control is involved. A starter list is provided with the demo.
 - Parallel execution is bounded only by dependencies; there is no limit on concurrent steps in v1.
 - Run history is kept in a local file with no automatic deletion; no multi-user access, export or sharing is in scope for v1.
 - Owner groups are labels used for display and simulated notifications; no real notification is sent and no group-based access control is enforced.
-- Only one run is active at a time; running several plans concurrently is out of scope for v1.
+- Several runs can be active at once, one per customer. The practical number shown on one screen is up to about 6 simultaneous deployments for v1.
 - Mobile and small-screen layouts are out of scope; the target is a laptop or projector display.
