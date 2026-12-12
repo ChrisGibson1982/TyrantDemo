@@ -34,4 +34,5 @@
 - The only technology mention is in Assumptions (a .NET web application, already chosen by the presenter); it is recorded as a constraint and deferred to planning, not specified as design.
 - Updated 2026-12-12: steps are mandatory or optional (only optional steps can be skipped), and several customers can deploy at once, each as an independent run on its own plan.
 - Updated 2026-12-12: customers and environments are chosen from drop-downs, each customer has several environments, and customers live in their own JSON file. Add customer / add environment dialogs are show-only.
+- Updated 2026-12-12: sample plans have 6 top-level steps that expand to sub-steps (about 4 each); a step's status is derived from its sub-steps.
 - Assumption to confirm: the practical cap of about 6 simultaneous deployments on screen.
