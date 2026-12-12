@@ -123,8 +123,27 @@ The presenter starts deployments for several customers together, each on the pla
 1. **Given** the presenter chooses customers and a plan for each, **When** they start the deployments, **Then** one independent run begins per customer and all appear in the overview.
 2. **Given** customers 2 and 3 are both running plan 2, **When** customer 2's run fails on a step, **Then** customer 3's run keeps going and customer 2's failure is flagged in the overview.
 3. **Given** several runs are awaiting approval, **When** the presenter views the overview, **Then** each pending approval shows its customer and plan, and approving one affects only that customer's run.
-4. **Given** a customer already has an active run, **When** the presenter tries to start another for the same customer, **Then** it is refused with a clear message.
+4. **Given** a customer environment already has an active run, **When** the presenter tries to start another for the same environment, **Then** it is refused with a clear message.
 5. **Given** the overview is showing, **When** the presenter opens one deployment, **Then** they see that run's full step view and can return to the overview.
+6. **Given** a customer has several environments, **When** the presenter starts deployments for two of them, **Then** both run at the same time as separate runs.
+
+---
+
+### User Story 8 - Pick customers and environments, and show adding them (Priority: P2)
+
+Before deploying, the presenter chooses a customer from a drop-down and then one of that customer's environments from a second drop-down. An "Add customer" action opens a dialog for a new customer name and its environments, and an "Add environment" action does the same for an existing customer. The dialogs are there to show the idea; they do not have to save anything.
+
+**Why this priority**: It makes the multi-customer, multi-environment idea concrete on screen, but deployments can still be demonstrated with just the ready-made customers.
+
+**Independent Test**: Can be tested by opening the drop-downs, confirming the ready-made customers and their environments appear, and opening both dialogs.
+
+**Acceptance Scenarios**:
+
+1. **Given** the demo has started, **When** the presenter opens the customer drop-down, **Then** several customers are listed.
+2. **Given** a customer is selected, **When** the presenter opens the environment drop-down, **Then** only that customer's environments are listed, and there are several.
+3. **Given** the presenter chooses "Add customer", **When** the dialog opens, **Then** it shows fields for a customer name and one or more environments, with confirm and cancel actions.
+4. **Given** the add customer dialog is open, **When** the presenter confirms, **Then** the dialog closes with a clear simulated confirmation and the lists are unchanged.
+5. **Given** a customer is selected, **When** the presenter chooses "Add environment", **Then** a similar show-only dialog opens for that customer.
 
 ---
 
@@ -136,7 +155,10 @@ The presenter starts deployments for several customers together, each on the pla
 - A plan contains no steps: it is shown on the start screen but cannot be started.
 - A step is skipped and another step depends on it: only optional steps can be skipped, and their dependents proceed as if the prerequisite were satisfied, with the skip shown clearly.
 - A step has no requirement level or an invalid one: the plan is rejected with a message.
-- The same customer is selected for two deployments at once: the second is refused with a message while the first is active.
+- The same customer environment is selected for two deployments at once: the second is refused with a message while the first is active.
+- The customer file is missing, empty or invalid: the application still starts, shows a clear notice, and the customer drop-down is empty or limited to the valid entries.
+- A customer has no environments: it is listed but cannot be deployed until an environment exists.
+- The presenter changes the customer selection: the environment drop-down resets so an environment from a different customer can never be chosen.
 - One customer's run fails or is aborted while others are running: the other runs carry on unaffected.
 - Many customers are running at once and several need approval: each pending approval is clearly attributed to its customer and plan so the presenter approves the right one.
 - The presenter closes or reloads the page during a run: the run is not silently lost; its state is recorded as interrupted in history.
@@ -168,21 +190,28 @@ The presenter starts deployments for several customers together, each on the pla
 - **FR-019**: System MUST remain usable if the history file is missing or corrupted.
 - **FR-020**: System MUST be legible when projected on a screen in a meeting: large readable status indicators, clear step states and no reliance on small text to follow a run.
 - **FR-021**: System MUST show each step's requirement level (mandatory or optional) in the plan view and during a run.
-- **FR-022**: System MUST treat each deployment as a run for exactly one customer and one plan, and MUST allow several runs to be active at the same time.
-- **FR-023**: The presenter MUST be able to start deployments for one or more customers in a single action, choosing the plan for each customer, so that different customers can run different plans at once (for example, customer 1 on plan 1 while customers 2 and 3 run plan 2) and several customers can share the same plan.
+- **FR-022**: System MUST treat each deployment as a run for exactly one customer environment and one plan, and MUST allow several runs to be active at the same time.
+- **FR-023**: The presenter MUST be able to start deployments for one or more customer environments in a single action, choosing the plan for each, so that different customers can run different plans at once (for example, customer 1 on plan 1 while customers 2 and 3 run plan 2) and several customers can share the same plan.
 - **FR-024**: Runs MUST be fully independent: each has its own step states, logs, progress, approvals, failures and outcome, and nothing in one run changes another.
 - **FR-025**: System MUST provide an overview showing all active deployments, with customer, plan, overall progress and any step needing attention (awaiting approval or failed), and let the presenter open any one to see its detail.
-- **FR-026**: System MUST NOT allow more than one active run for the same customer at the same time.
-- **FR-027**: Every saved run record and history entry MUST identify its customer, and the history view MUST be filterable by customer.
+- **FR-026**: System MUST NOT allow more than one active run for the same customer environment at the same time. Different environments of the same customer MAY run at the same time.
+- **FR-027**: Every saved run record and history entry MUST identify its customer and environment, and the history view MUST be filterable by customer and environment.
+- **FR-028**: Customers and their environments MUST be chosen from drop-down lists: the presenter picks a customer, then one of that customer's environments.
+- **FR-029**: Each customer MUST be able to have multiple environments (for example Production, Staging and UAT), and the drop-down for environments MUST show only the selected customer's environments.
+- **FR-030**: System MUST provide an "Add customer" action that opens a dialog for entering a customer name and one or more environments. For the demo the dialog is for show only: it MUST look complete and usable, and confirming it MAY close with a simulated success message without saving anything or changing the lists.
+- **FR-031**: System MUST provide an equivalent "Add environment" action for an existing customer, with the same show-only behaviour.
+- **FR-032**: Customers and their environments MUST be stored in their own JSON file, separate from plan files, and loaded when the application starts.
+- **FR-033**: The demo MUST ship with a customer file containing several customers, each with several environments, so that multi-customer and multi-environment deployments can be shown without any setup.
 
 ### Key Entities *(include if feature involves data)*
 
 - **Plan**: A named collection of Steps that describes how to bring up one kind of environment. Has a name, description and an ordered list of steps.
 - **Step**: One unit of work in a plan. Has a name, description, owner group, action type, sequence number, requirement level (mandatory or optional), prerequisite sequence numbers and parameters.
-- **Customer**: The customer an environment is being deployed for. Each run belongs to one customer, and a customer has at most one active run at a time.
+- **Customer**: A named customer that environments are deployed for. Has a name and several environments. Held in a separate customer file.
+- **Environment**: A named deployment target belonging to one customer (for example Production, Staging, UAT). Each run targets exactly one environment, and an environment has at most one active run at a time.
 - **Owner Group**: The team responsible for a step (for example platform, QA, support). Used for notifications on manual steps and for display.
 - **Action Type**: The kind of work a step represents: automated script or pipeline run, API call, manual task, verification or health check, run an AI skill.
-- **Run**: One execution of a plan for one customer. Has a customer, a plan, start and end times, overall outcome and one Step Result per step.
+- **Run**: One execution of a plan for one customer. Has a customer, an environment, a plan, start and end times, overall outcome and one Step Result per step.
 - **Step Result**: The outcome of one step within a run: status, attempts, timestamps and log output.
 - **Run History**: The saved collection of finished Runs, stored locally.
 
@@ -200,6 +229,8 @@ The presenter starts deployments for several customers together, each on the pla
 - **SC-008**: An invalid plan is identified with a specific, readable problem description in 100% of tested invalid cases, and never prevents valid plans from loading.
 - **SC-009**: The presenter can start three customer deployments across two different plans in one action, and all three progress at the same time with no step in one run affecting another.
 - **SC-010**: In 100% of tested cases, a failed mandatory step never offers skip, and a failed optional step does.
+- **SC-011**: The demo opens with at least 3 customers, each with at least 3 environments, selectable from drop-downs with no setup.
+- **SC-012**: The add customer and add environment dialogs can be opened and closed within 2 actions each, and never change the saved customer file.
 
 ## Assumptions
 
@@ -209,7 +240,8 @@ The presenter starts deployments for several customers together, each on the pla
 - Plan files are stored in a known local folder, and adding or editing a plan means editing JSON files by hand.
 - Simulated step durations and log content are generated or scripted so runs are repeatable; step parameters may influence durations, outcomes and log text.
 - Only optional steps can be skipped. When an optional step is skipped, its dependents proceed as if the prerequisite were satisfied, and the skip is shown clearly in the run and history. A mandatory step must complete for its run to complete.
-- Customers are simple named labels (for example "Customer 1") held in a local list the presenter can edit; no customer data, billing or access control is involved. A starter list is provided with the demo.
+- Customers and their environments are simple named labels held in a separate local JSON file that the presenter can edit by hand; no real customer data, billing or access control is involved. A starter file with several customers, each with several environments, ships with the demo.
+- The add customer and add environment dialogs are visual only for v1 and do not save anything; the JSON file is the source of truth.
 - Parallel execution is bounded only by dependencies; there is no limit on concurrent steps in v1.
 - Run history is kept in a local file with no automatic deletion; no multi-user access, export or sharing is in scope for v1.
 - Owner groups are labels used for display and simulated notifications; no real notification is sent and no group-based access control is enforced.
