@@ -14,12 +14,24 @@ public sealed class CustomerStore
 {
     private readonly string _path;
 
+    private readonly object _lock = new();
+    private string? _quarantineNotice;
+
     public CustomerStore(string path) => _path = path;
 
     public CustomerLoadResult Load()
     {
         var notices = new List<string>();
         var file = AtomicJsonFile.Read<CustomerFile>(_path, out var notice);
+
+        // A corrupt file is renamed on the first read, so later reads see it as missing.
+        // Remember why, so every load keeps explaining the real cause until a valid file appears.
+        lock (_lock)
+        {
+            if (notice is not null) _quarantineNotice = notice;
+            else if (file is not null) _quarantineNotice = null;
+            notice ??= _quarantineNotice;
+        }
         if (notice is not null) notices.Add(notice);
 
         if (file?.Customers is null)

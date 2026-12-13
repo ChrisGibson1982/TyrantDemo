@@ -47,6 +47,37 @@ public class CustomerStoreTests
     }
 
     [Fact]
+    public void The_real_reason_is_still_reported_on_later_loads_after_a_corrupt_file_was_moved_aside()
+    {
+        using var dir = new TempDir();
+        File.WriteAllText(dir.File("customers.json"), "{ not json");
+        var store = new CustomerStore(dir.File("customers.json"));
+
+        store.Load();
+        var second = store.Load();
+
+        var notice = Assert.Single(second.Notices);
+        Assert.Contains("could not be read", notice);
+        Assert.DoesNotContain("not found", notice);
+    }
+
+    [Fact]
+    public void The_corrupt_file_notice_clears_once_a_valid_file_is_present()
+    {
+        using var dir = new TempDir();
+        File.WriteAllText(dir.File("customers.json"), "{ not json");
+        var store = new CustomerStore(dir.File("customers.json"));
+        store.Load();
+
+        File.WriteAllText(dir.File("customers.json"),
+            """{ "customers": [ { "id": "c1", "name": "Synthetic", "environments": [ { "id": "e1", "name": "Prod" } ] } ] }""");
+        var result = store.Load();
+
+        Assert.Single(result.Customers);
+        Assert.Empty(result.Notices);
+    }
+
+    [Fact]
     public void Duplicate_ids_and_blank_names_are_dropped_with_notices()
     {
         using var dir = new TempDir();
