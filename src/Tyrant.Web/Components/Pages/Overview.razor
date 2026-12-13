@@ -1,0 +1,43 @@
+@page "/runs"
+@inherits LiveComponentBase
+
+<PageTitle>Deployments | Tyrant</PageTitle>
+
+<h1>Active deployments</h1>
+
+@{
+    var runs = Coordinator.ActiveRuns();
+}
+
+<div class="toolbar">
+    <button class="btn primary" @onclick="() => _showDeploy = true">Deploy</button>
+    <span class="muted">@runs.Count active | @runs.Count(r => r.NeedsAttention) need attention</span>
+</div>
+
+@if (runs.Count == 0)
+{
+    <div class="empty">
+        <p>No deployments are running.</p>
+        <p class="muted">Start one from the Deploy button, or look at past runs in <a href="history">History</a>.</p>
+    </div>
+}
+else
+{
+    <div class="tiles">
+        @foreach (var run in runs)
+        {
+            <RunTile Run="run" />
+        }
+    </div>
+}
+
+@if (_showDeploy)
+{
+    <DeployDialog OnClose="CloseDeploy" />
+}
+
+@code {
+    private bool _showDeploy;
+
+    private void CloseDeploy() => _showDeploy = false;
+}

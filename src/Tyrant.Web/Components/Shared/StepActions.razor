@@ -1,0 +1,39 @@
+@inject RunCoordinator Coordinator
+
+<div class="actions">
+    @if (Step.Status == StepStatus.AwaitingApproval)
+    {
+        <button class="btn primary" @onclick="Approve">Approve</button>
+    }
+    @if (Step.Status == StepStatus.Failed)
+    {
+        <button class="btn primary" @onclick="Retry">Retry</button>
+        @if (Step.Requirement == Requirement.Optional)
+        {
+            <button class="btn" @onclick="Skip">Skip</button>
+        }
+        else
+        {
+            <span class="muted">Mandatory step: it cannot be skipped.</span>
+        }
+        <button class="btn danger" @onclick="Abort">Abort run</button>
+    }
+    @if (_error is not null)
+    {
+        <span class="error-text">@_error</span>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Run Run { get; set; } = default!;
+    [Parameter, EditorRequired] public StepResult Step { get; set; } = default!;
+
+    private string? _error;
+
+    private void Approve() => Show(Coordinator.Approve(Run.Id, Step.Sequence));
+    private void Retry() => Show(Coordinator.Retry(Run.Id, Step.Sequence));
+    private void Skip() => Show(Coordinator.Skip(Run.Id, Step.Sequence));
+    private void Abort() => Show(Coordinator.Abort(Run.Id));
+
+    private void Show(CommandResult result) => _error = result.Ok ? null : result.Error;
+}

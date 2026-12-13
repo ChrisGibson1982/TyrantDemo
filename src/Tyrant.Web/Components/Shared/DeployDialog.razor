@@ -1,0 +1,207 @@
+@inject PlanLoader Plans
+@inject CustomerStore CustomerStore
+@inject RunCoordinator Coordinator
+@inject NavigationManager Nav
+
+<div class="modal-backdrop">
+    <div class="modal wide" role="dialog" aria-modal="true" aria-label="Deploy environments">
+        <h2>Deploy environments</h2>
+        <p class="muted">Choose a customer, environment and plan for each deployment. Each row runs independently, at the same time as the others.</p>
+
+        @foreach (var notice in _customerNotices)
+        {
+            <div class="banner warn">@notice</div>
+        }
+        @if (_message is not null)
+        {
+            <div class="banner ok">@_message</div>
+        }
+
+        @foreach (var row in _rows)
+        {
+            var current = row;
+            var customer = _customers.FirstOrDefault(c => c.Id == current.CustomerId);
+            <div class="deploy-row">
+                <label class="field">Customer
+                    <select value="@current.CustomerId" @onchange="e => ChooseCustomer(current, e.Value?.ToString())">
+                        <option value="">Select a customer</option>
+                        @foreach (var c in _customers)
+                        {
+                            <option value="@c.Id">@c.Name</option>
+                        }
+                    </select>
+                </label>
+
+                <label class="field">Environment
+                    <select value="@current.EnvironmentId" disabled="@(customer is null)" @onchange="e => current.EnvironmentId = e.Value?.ToString() ?? string.Empty">
+                        <option value="">Select an environment</option>
+                        @if (customer is not null)
+                        {
+                            foreach (var env in customer.Environments)
+                            {
+                                var busy = IsActive(customer.Id, env.Id);
+                                <option value="@env.Id" disabled="@busy">@(env.Name + (busy ? " (deploying)" : ""))</option>
+                            }
+                        }
+                    </select>
+                </label>
+
+                <label class="field">Plan
+                    <select value="@current.PlanId" @onchange="e => current.PlanId = e.Value?.ToString() ?? string.Empty">
+                        <option value="">Select a plan</option>
+                        @foreach (var p in _plans)
+                        {
+                            <option value="@p.Id">@p.Name</option>
+                        }
+                    </select>
+                </label>
+
+                <button class="btn small" title="Remove this row" @onclick="() => RemoveRow(current)" disabled="@(_rows.Count == 1)">Remove</button>
+
+                @if (current.Error is not null)
+                {
+                    <div class="error-text row-error">@current.Error</div>
+                }
+            </div>
+        }
+
+        <div class="dialog-links">
+            <button class="btn small" @onclick="AddRow" disabled="@(_rows.Count >= MaxActive)">Add another deployment</button>
+            <button class="btn small" @onclick="() => _showAddCustomer = true">Add customer</button>
+            <button class="btn small" @onclick="() => _showAddEnvironment = true" disabled="@(_rows.All(r => string.IsNullOrEmpty(r.CustomerId)))">Add environment</button>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn" @onclick="Close">Cancel</button>
+            <button class="btn primary" @onclick="Start">Start @(_rows.Count == 1 ? "deployment" : "all")</button>
+        </div>
+    </div>
+</div>
+
+@if (_showAddCustomer)
+{
+    <AddCustomerDialog OnClose="AddCustomerClosed" />
+}
+@if (_showAddEnvironment)
+{
+    <AddEnvironmentDialog CustomerName="@AddEnvironmentTarget" OnClose="AddEnvironmentClosed" />
+}
+
+@code {
+    private const int MaxActive = 6;
+
+    [Parameter] public string? InitialPlanId { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private sealed class DeployRow
+    {
+        public string CustomerId { get; set; } = "";
+        public string EnvironmentId { get; set; } = "";
+        public string PlanId { get; set; } = "";
+        public string? Error { get; set; }
+    }
+
+    private List<DeployRow> _rows = new();
+    private IReadOnlyList<Customer> _customers = Array.Empty<Customer>();
+    private IReadOnlyList<string> _customerNotices = Array.Empty<string>();
+    private IReadOnlyList<LoadedPlan> _plans = Array.Empty<LoadedPlan>();
+    private string? _message;
+    private bool _showAddCustomer;
+    private bool _showAddEnvironment;
+
+    private string AddEnvironmentTarget =>
+        _customers.FirstOrDefault(c => _rows.Any(r => r.CustomerId == c.Id))?.Name ?? "the selected customer";
+
+    protected override void OnInitialized()
+    {
+        var loaded = CustomerStore.Load();
+        _customers = loaded.Customers.Where(c => c.HasEnvironments).ToList();
+        _customerNotices = loaded.Notices;
+        _plans = Plans.LoadAll().Where(p => p.IsAvailable).ToList();
+        _rows.Add(new DeployRow { PlanId = _plans.Any(p => p.Id == InitialPlanId) ? InitialPlanId! : "" });
+    }
+
+    private bool IsActive(string customerId, string environmentId) =>
+        Coordinator.ActiveRuns().Any(r => r.EnvironmentKey == EnvironmentKey.Of(customerId, environmentId));
+
+    private void ChooseCustomer(DeployRow row, string? customerId)
+    {
+        row.CustomerId = customerId ?? string.Empty;
+        row.EnvironmentId = string.Empty; // an environment of another customer must not stay selected
+    }
+
+    private void AddRow()
+    {
+        if (_rows.Count < MaxActive) _rows.Add(new DeployRow { PlanId = _rows.Last().PlanId });
+    }
+
+    private void RemoveRow(DeployRow row)
+    {
+        if (_rows.Count > 1) _rows.Remove(row);
+    }
+
+    private Task Close() => OnClose.InvokeAsync();
+
+    private async Task Start()
+    {
+        _message = null;
+        var requests = new List<(DeployRow Row, StartRequest Request)>();
+        var seen = new HashSet<string>();
+
+        foreach (var row in _rows)
+        {
+            row.Error = null;
+            var customer = _customers.FirstOrDefault(c => c.Id == row.CustomerId);
+            var env = customer?.Environments.FirstOrDefault(e => e.Id == row.EnvironmentId);
+            var plan = _plans.FirstOrDefault(p => p.Id == row.PlanId)?.Plan;
+
+            if (customer is null || env is null || plan is null)
+            {
+                row.Error = "Choose a customer, an environment and a plan.";
+                continue;
+            }
+            if (!seen.Add(EnvironmentKey.Of(customer.Id, env.Id)))
+            {
+                row.Error = "This environment appears twice in the list.";
+                continue;
+            }
+            requests.Add((row, new StartRequest(customer.Id, customer.Name, env.Id, env.Name, plan)));
+        }
+
+        if (requests.Count == 0) return;
+
+        if (Coordinator.ActiveRuns().Count + requests.Count > MaxActive)
+        {
+            _message = $"Up to {MaxActive} deployments can be active at once. Wait for one to finish, or remove a row.";
+            return;
+        }
+
+        var started = new List<DeployRow>();
+        foreach (var (row, request) in requests)
+        {
+            var result = Coordinator.Start(request);
+            if (result.Accepted) started.Add(row);
+            else row.Error = result.Error;
+        }
+
+        foreach (var row in started) _rows.Remove(row);
+
+        if (_rows.Count == 0)
+        {
+            await OnClose.InvokeAsync();
+            Nav.NavigateTo("runs");
+        }
+    }
+
+    private void AddCustomerClosed(string? message)
+    {
+        _showAddCustomer = false;
+        if (message is not null) _message = message;
+    }
+
+    private void AddEnvironmentClosed(string? message)
+    {
+        _showAddEnvironment = false;
+        if (message is not null) _message = message;
+    }
+}

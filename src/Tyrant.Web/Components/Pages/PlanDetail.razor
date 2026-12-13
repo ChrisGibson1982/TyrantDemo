@@ -1,0 +1,117 @@
+@page "/plans/{PlanId}"
+@inject PlanLoader Plans
+
+<PageTitle>@(_plan?.Name ?? "Plan") | Tyrant</PageTitle>
+
+@if (_plan is null)
+{
+    <h1>Plan not found</h1>
+    <p><a href="/">Back to the start screen</a></p>
+}
+else if (!_plan.IsAvailable)
+{
+    <h1>@_plan.Name</h1>
+    <div class="banner warn">
+        <strong>This plan cannot be used until its file is fixed (@_plan.FileName).</strong>
+        <ul>
+            @foreach (var issue in _plan.Issues)
+            {
+                <li>@issue.Message</li>
+            }
+        </ul>
+    </div>
+}
+else
+{
+    <p class="crumbs"><a href="/">Plans</a> / @_plan.Name</p>
+    <h1>@_plan.Name</h1>
+    <p class="lead">@_plan.Description</p>
+
+    <div class="toolbar">
+        <button class="btn primary" @onclick="() => _showDeploy = true">Deploy</button>
+        <button class="btn small" @onclick="ExpandAll">Expand all</button>
+        <button class="btn small" @onclick="CollapseAll">Collapse all</button>
+    </div>
+
+    @foreach (var group in GroupBuilder.Build(_plan.Plan!.Steps, s => s.Group, s => s.Sequence))
+    {
+        var key = group.Key;
+        var open = _openGroups.Contains(key);
+        <section class="group waiting">
+            <header class="group-head" @onclick="() => ToggleGroup(key)">
+                <span class="chev">@(open ? "v" : ">")</span>
+                <h3>@group.Heading</h3>
+                <span class="group-count">@group.Items.Count steps</span>
+            </header>
+            @if (open)
+            {
+                <div class="group-body">
+                    @foreach (var step in group.Items)
+                    {
+                        <div class="step waiting">
+                            <div class="step-main">
+                                <span class="seq">@step.Sequence</span>
+                                <div class="step-title">
+                                    <strong>@step.Name</strong>
+                                    <span class="meta">@Ui.Label(step.ActionType) | @step.OwnerGroup | @Ui.Label(step.Requirement)</span>
+                                </div>
+                            </div>
+                            <p class="step-desc">@step.Description</p>
+                            @if (step.Prerequisites.Count > 0)
+                            {
+                                <div class="prereqs">
+                                    <span class="muted">Needs</span>
+                                    @foreach (var p in step.Prerequisites)
+                                    {
+                                        <span class="chip" title="@StepName(p)">#@p @StepName(p)</span>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="prereqs"><span class="muted">No prerequisites: can start immediately.</span></div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    }
+}
+
+@if (_showDeploy)
+{
+    <DeployDialog InitialPlanId="@PlanId" OnClose="CloseDeploy" />
+}
+
+@code {
+    [Parameter] public string PlanId { get; set; } = "";
+
+    private LoadedPlan? _plan;
+    private readonly HashSet<string> _openGroups = new();
+    private bool _showDeploy;
+
+    protected override void OnParametersSet()
+    {
+        _plan = Plans.Find(PlanId);
+        _openGroups.Clear();
+    }
+
+    private string StepName(int sequence) =>
+        _plan?.Plan?.Steps.FirstOrDefault(s => s.Sequence == sequence)?.Name ?? "";
+
+    private void ToggleGroup(string key)
+    {
+        if (!_openGroups.Remove(key)) _openGroups.Add(key);
+    }
+
+    private void ExpandAll()
+    {
+        if (_plan?.Plan is null) return;
+        foreach (var g in GroupBuilder.Build(_plan.Plan.Steps, s => s.Group, s => s.Sequence)) _openGroups.Add(g.Key);
+    }
+
+    private void CollapseAll() => _openGroups.Clear();
+
+    private void CloseDeploy() => _showDeploy = false;
+}

@@ -1,0 +1,17 @@
+<div class="log">
+    @if (Lines.Length == 0)
+    {
+        <div class="log-empty">No output yet.</div>
+    }
+    @foreach (var line in Lines)
+    {
+        <div class="log-line @line.Level.ToString().ToLowerInvariant()">
+            <span class="log-time">@Ui.Time(line.At)</span>
+            <span>@line.Text</span>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public LogLine[] Lines { get; set; } = Array.Empty<LogLine>();
+}

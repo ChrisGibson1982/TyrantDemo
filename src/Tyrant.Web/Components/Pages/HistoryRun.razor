@@ -1,0 +1,45 @@
+@page "/history/{RunId}"
+@inject IRunHistoryStore HistoryStore
+
+<PageTitle>Past run | Tyrant</PageTitle>
+
+@if (_run is null)
+{
+    <h1>Run not found</h1>
+    <p><a href="history">Back to history</a></p>
+}
+else
+{
+    <p class="crumbs"><a href="history">History</a> / @_run.CustomerName / @_run.EnvironmentName</p>
+    <h1>@_run.CustomerName <span class="muted">/ @_run.EnvironmentName</span></h1>
+
+    <div class="run-head">
+        <div>
+            <div>@_run.PlanName</div>
+            <div class="muted">@Ui.DateTime(_run.StartedAt) to @Ui.DateTime(_run.EndedAt) | @Ui.Elapsed(_run.StartedAt, _run.EndedAt)</div>
+        </div>
+        <StatusBadge Css="@Ui.Css(_run.Outcome)" Text="@Ui.Label(_run.Outcome)" />
+        <div>@_run.FinishedCount of @_run.TotalCount steps</div>
+    </div>
+
+    @if (_run.Notifications.Count > 0)
+    {
+        <h3>Notifications sent</h3>
+        <ul class="notes">
+            @foreach (var n in _run.Notifications)
+            {
+                <li><span class="muted">@Ui.Time(n.At)</span> To <strong>@n.OwnerGroup</strong>: @n.Message</li>
+            }
+        </ul>
+    }
+
+    <RunView Run="_run" ReadOnly="true" />
+}
+
+@code {
+    [Parameter] public string RunId { get; set; } = "";
+
+    private Run? _run;
+
+    protected override void OnParametersSet() => _run = HistoryStore.Get(RunId);
+}

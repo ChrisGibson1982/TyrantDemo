@@ -1,0 +1,46 @@
+@* Show-only dialog: confirming closes it with a message, nothing is saved. *@
+
+<div class="modal-backdrop top">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Add customer">
+        <h2>Add customer</h2>
+        <p class="muted">Demo only: this dialog shows how onboarding a customer would look. Nothing is saved.</p>
+
+        <label class="field">Customer name
+            <input type="text" value="@_name" @oninput="e => _name = e.Value?.ToString() ?? string.Empty" placeholder="e.g. Tailspin Toys" />
+        </label>
+
+        <div class="field">Environments</div>
+        @for (var i = 0; i < _environments.Count; i++)
+        {
+            var index = i;
+            <input class="stacked" type="text" value="@_environments[index]"
+                   @oninput="e => _environments[index] = e.Value?.ToString() ?? string.Empty"
+                   placeholder="e.g. Production" />
+        }
+        <button class="btn small" @onclick="AddEnvironmentRow">Add another environment</button>
+
+        <div class="modal-actions">
+            <button class="btn" @onclick="Cancel">Cancel</button>
+            <button class="btn primary" @onclick="Confirm">Add customer</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    /// <summary>Raised with a confirmation message, or null when cancelled.</summary>
+    [Parameter] public EventCallback<string?> OnClose { get; set; }
+
+    private string _name = "";
+    private readonly List<string> _environments = new() { "", "" };
+
+    private void AddEnvironmentRow() => _environments.Add("");
+
+    private Task Cancel() => OnClose.InvokeAsync(null);
+
+    private Task Confirm()
+    {
+        var name = string.IsNullOrWhiteSpace(_name) ? "New customer" : _name.Trim();
+        var count = _environments.Count(e => !string.IsNullOrWhiteSpace(e));
+        return OnClose.InvokeAsync($"Customer \"{name}\" added with {count} environment(s). (Demo only: nothing was saved.)");
+    }
+}

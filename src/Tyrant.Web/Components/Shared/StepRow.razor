@@ -1,0 +1,44 @@
+<div class="step @Ui.Css(Step.Status)">
+    <div class="step-main" @onclick="OnToggle">
+        <span class="seq">@Step.Sequence</span>
+        <div class="step-title">
+            <strong>@Step.Name</strong>
+            <span class="meta">@Ui.Label(Step.ActionType) | @Step.OwnerGroup | @Ui.Label(Step.Requirement)</span>
+        </div>
+        @if (Step.Attempts > 1)
+        {
+            <span class="attempts">attempt @Step.Attempts</span>
+        }
+        <StatusBadge Css="@Ui.Css(Step.Status)" Text="@Ui.Label(Step.Status)" />
+    </div>
+
+    @if (Step.Prerequisites.Count > 0)
+    {
+        <div class="prereqs">
+            <span class="muted">Needs</span>
+            @foreach (var p in Step.Prerequisites)
+            {
+                var dep = Run.Steps.FirstOrDefault(s => s.Sequence == p);
+                <span class="chip @(dep is null ? "" : Ui.Css(dep.Status))" title="@dep?.Name">#@p</span>
+            }
+        </div>
+    }
+
+    @if (!ReadOnly && (Step.Status == StepStatus.AwaitingApproval || Step.Status == StepStatus.Failed))
+    {
+        <StepActions Run="Run" Step="Step" />
+    }
+
+    @if (Open)
+    {
+        <LogPanel Lines="Step.GetLog()" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Run Run { get; set; } = default!;
+    [Parameter, EditorRequired] public StepResult Step { get; set; } = default!;
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback OnToggle { get; set; }
+}

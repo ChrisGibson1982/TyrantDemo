@@ -1,0 +1,81 @@
+@* Grouped, expandable view of one run (live or from history). *@
+
+@if (!ReadOnly)
+{
+    var attention = Run.Steps
+        .Where(s => s.Status == StepStatus.AwaitingApproval || s.Status == StepStatus.Failed)
+        .ToList();
+    foreach (var step in attention)
+    {
+        <div class="attention-card @Ui.Css(step.Status)">
+            <div>
+                <strong>Step @step.Sequence: @step.Name</strong>
+                <div class="muted">@(step.Status == StepStatus.Failed ? "This step failed." : "Waiting for " + step.OwnerGroup + " to approve.")</div>
+            </div>
+            <StepActions Run="Run" Step="step" />
+        </div>
+    }
+}
+
+<div class="toolbar">
+    <button class="btn small" @onclick="ExpandAll">Expand all</button>
+    <button class="btn small" @onclick="CollapseAll">Collapse all</button>
+</div>
+
+@foreach (var group in GroupBuilder.Build(Run.Steps, s => s.Group, s => s.Sequence))
+{
+    var summary = GroupBuilder.Summarize(group.Items.Select(s => s.Status));
+    var open = _openGroups.Contains(group.Key);
+    var key = group.Key;
+    <section class="group @Ui.Css(summary.Status)">
+        <header class="group-head" @onclick="() => ToggleGroup(key)">
+            <span class="chev">@(open ? "v" : ">")</span>
+            <h3>@group.Heading</h3>
+            <span class="group-count">@summary.Finished of @summary.Total done</span>
+            @if (summary.NeedsAttention)
+            {
+                <span class="marker">!</span>
+            }
+            <StatusBadge Css="@Ui.Css(summary.Status)" Text="@Ui.Label(summary.Status)" />
+        </header>
+        @if (open)
+        {
+            <div class="group-body">
+                @foreach (var step in group.Items)
+                {
+                    var seq = step.Sequence;
+                    <StepRow Run="Run" Step="step" ReadOnly="ReadOnly" Open="_openSteps.Contains(seq)" OnToggle="() => ToggleStep(seq)" />
+                }
+            </div>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public Run Run { get; set; } = default!;
+    [Parameter] public bool ReadOnly { get; set; }
+
+    private readonly HashSet<string> _openGroups = new();
+    private readonly HashSet<int> _openSteps = new();
+
+    private void ToggleGroup(string key)
+    {
+        if (!_openGroups.Remove(key)) _openGroups.Add(key);
+    }
+
+    private void ToggleStep(int sequence)
+    {
+        if (!_openSteps.Remove(sequence)) _openSteps.Add(sequence);
+    }
+
+    private void ExpandAll()
+    {
+        foreach (var g in GroupBuilder.Build(Run.Steps, s => s.Group, s => s.Sequence)) _openGroups.Add(g.Key);
+    }
+
+    private void CollapseAll()
+    {
+        _openGroups.Clear();
+        _openSteps.Clear();
+    }
+}

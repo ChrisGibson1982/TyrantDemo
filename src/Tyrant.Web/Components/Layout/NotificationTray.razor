@@ -1,0 +1,53 @@
+@inherits LiveComponentBase
+
+@{
+    var approvals = Coordinator.PendingApprovals();
+    var failed = Coordinator.ActiveRuns()
+        .SelectMany(r => r.Steps.Where(s => s.Status == StepStatus.Failed).Select(s => new { Run = r, Step = s }))
+        .ToList();
+    var total = approvals.Count + failed.Count;
+}
+
+<div class="tray">
+    <button class="tray-toggle @(total > 0 ? "alert" : "")" @onclick="Toggle">
+        Notifications <span class="tray-count">@total</span>
+    </button>
+    @if (_open)
+    {
+        <div class="tray-panel">
+            @if (total == 0)
+            {
+                <p class="muted">Nothing needs attention.</p>
+            }
+            @foreach (var a in approvals)
+            {
+                <div class="tray-item">
+                    <div class="tray-who">@a.Run.CustomerName / @a.Run.EnvironmentName <span class="muted">(@a.Run.PlanName)</span></div>
+                    <div><strong>To @a.Notification.OwnerGroup:</strong> @a.Notification.Message</div>
+                    <div class="tray-actions">
+                        <button class="btn primary small" @onclick="() => Approve(a.Run.Id, a.Notification.Sequence)">Approve</button>
+                        <a class="btn small" href="runs/@a.Run.Id">Open</a>
+                    </div>
+                </div>
+            }
+            @foreach (var f in failed)
+            {
+                <div class="tray-item failed">
+                    <div class="tray-who">@f.Run.CustomerName / @f.Run.EnvironmentName <span class="muted">(@f.Run.PlanName)</span></div>
+                    <div><strong>Step @f.Step.Sequence failed:</strong> @f.Step.Name</div>
+                    <div class="tray-actions">
+                        <a class="btn small" href="runs/@f.Run.Id">Open to retry or skip</a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private bool _open;
+
+    private void Toggle() => _open = !_open;
+
+    private void Approve(string runId, int sequence) => Coordinator.Approve(runId, sequence);
+}

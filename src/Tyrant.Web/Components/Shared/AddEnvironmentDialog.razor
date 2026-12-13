@@ -1,0 +1,36 @@
+@* Show-only dialog: confirming closes it with a message, nothing is saved. *@
+
+<div class="modal-backdrop top">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Add environment">
+        <h2>Add environment</h2>
+        <p class="muted">Demo only: this dialog shows how adding an environment would look. Nothing is saved.</p>
+
+        <div class="field">Customer: <strong>@CustomerName</strong></div>
+
+        <label class="field">Environment name
+            <input type="text" value="@_name" @oninput="e => _name = e.Value?.ToString() ?? string.Empty" placeholder="e.g. Pre-production" />
+        </label>
+
+        <div class="modal-actions">
+            <button class="btn" @onclick="Cancel">Cancel</button>
+            <button class="btn primary" @onclick="Confirm">Add environment</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string CustomerName { get; set; } = "";
+
+    /// <summary>Raised with a confirmation message, or null when cancelled.</summary>
+    [Parameter] public EventCallback<string?> OnClose { get; set; }
+
+    private string _name = "";
+
+    private Task Cancel() => OnClose.InvokeAsync(null);
+
+    private Task Confirm()
+    {
+        var name = string.IsNullOrWhiteSpace(_name) ? "New environment" : _name.Trim();
+        return OnClose.InvokeAsync($"Environment \"{name}\" added to {CustomerName}. (Demo only: nothing was saved.)");
+    }
+}

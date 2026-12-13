@@ -1,0 +1,51 @@
+@page "/runs/{RunId}"
+@inherits LiveComponentBase
+
+<PageTitle>Deployment | Tyrant</PageTitle>
+
+@if (_run is null)
+{
+    <h1>Deployment not found</h1>
+    <p><a href="runs">Back to active deployments</a></p>
+}
+else
+{
+    <p class="crumbs"><a href="runs">Deployments</a> / @_run.CustomerName / @_run.EnvironmentName</p>
+    <h1>@_run.CustomerName <span class="muted">/ @_run.EnvironmentName</span></h1>
+
+    <div class="run-head">
+        <div>
+            <div>@_run.PlanName</div>
+            <div class="muted">Started @Ui.Time(_run.StartedAt) | @Ui.Elapsed(_run.StartedAt, _run.EndedAt)</div>
+        </div>
+        <StatusBadge Css="@Ui.Css(_run.Outcome)" Text="@Ui.Label(_run.Outcome)" />
+        <div class="progress wide"><div class="progress-bar" style="width: @(Ui.Percent(_run.FinishedCount, _run.TotalCount))%"></div></div>
+        <div>@_run.FinishedCount of @_run.TotalCount steps</div>
+        @if (_run.IsActive)
+        {
+            <button class="btn danger" @onclick="Abort">Abort run</button>
+        }
+    </div>
+
+    @if (!_run.IsActive)
+    {
+        <div class="banner @(_run.Outcome == RunOutcome.Completed ? "ok" : "warn")">
+            This deployment finished: @Ui.Label(_run.Outcome). It has been saved to <a href="history/@_run.Id">history</a>.
+        </div>
+    }
+
+    <RunView Run="_run" ReadOnly="@(!_run.IsActive)" />
+}
+
+@code {
+    [Parameter] public string RunId { get; set; } = "";
+
+    private Run? _run;
+
+    protected override void OnParametersSet() => _run = Coordinator.FindRun(RunId);
+
+    private void Abort()
+    {
+        if (_run is not null) Coordinator.Abort(_run.Id);
+    }
+}

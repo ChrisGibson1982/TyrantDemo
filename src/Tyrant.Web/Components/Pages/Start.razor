@@ -1,0 +1,80 @@
+@page "/"
+@inherits LiveComponentBase
+@inject PlanLoader Plans
+
+<PageTitle>Tyrant</PageTitle>
+
+<h1>Choose a plan</h1>
+<p class="lead">Each plan is a JSON file of steps. Pick one to review it, or deploy it to one or more customer environments.</p>
+
+<div class="toolbar">
+    <button class="btn primary" @onclick="() => OpenDeploy(null)">Deploy</button>
+    <button class="btn" @onclick="() => _showAddCustomer = true">Add customer</button>
+    <a class="btn" href="runs">Active deployments (@Coordinator.ActiveRuns().Count)</a>
+    <a class="btn" href="history">History</a>
+</div>
+
+@if (_message is not null)
+{
+    <div class="banner ok">@_message</div>
+}
+
+<div class="cards">
+    @foreach (var plan in Plans.LoadAll())
+    {
+        <article class="card @(plan.IsAvailable ? "" : "unavailable")">
+            <h2>@plan.Name</h2>
+            <p>@plan.Description</p>
+            @if (plan.IsAvailable)
+            {
+                <p class="muted">@plan.GroupCount groups | @plan.StepCount steps</p>
+                <div class="card-actions">
+                    <a class="btn" href="plans/@plan.Id">Review steps</a>
+                    <button class="btn primary" @onclick="() => OpenDeploy(plan.Id)">Deploy</button>
+                </div>
+            }
+            else
+            {
+                <div class="banner warn">
+                    <strong>Unavailable: @plan.FileName</strong>
+                    <ul>
+                        @foreach (var issue in plan.Issues)
+                        {
+                            <li>@issue.Message</li>
+                        }
+                    </ul>
+                </div>
+            }
+        </article>
+    }
+</div>
+
+@if (_showDeploy)
+{
+    <DeployDialog InitialPlanId="@_deployPlanId" OnClose="CloseDeploy" />
+}
+@if (_showAddCustomer)
+{
+    <AddCustomerDialog OnClose="AddCustomerClosed" />
+}
+
+@code {
+    private bool _showDeploy;
+    private bool _showAddCustomer;
+    private string? _deployPlanId;
+    private string? _message;
+
+    private void OpenDeploy(string? planId)
+    {
+        _deployPlanId = planId;
+        _showDeploy = true;
+    }
+
+    private void CloseDeploy() => _showDeploy = false;
+
+    private void AddCustomerClosed(string? message)
+    {
+        _showAddCustomer = false;
+        if (message is not null) _message = message;
+    }
+}

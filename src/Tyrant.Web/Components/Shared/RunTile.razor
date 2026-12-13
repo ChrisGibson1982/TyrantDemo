@@ -1,0 +1,41 @@
+@inject RunCoordinator Coordinator
+
+<div class="tile @(Run.NeedsAttention ? "attention" : "")">
+    <div class="tile-head">
+        <div>
+            <div class="tile-customer">@Run.CustomerName</div>
+            <div class="tile-env">@Run.EnvironmentName <span class="muted">| @Run.PlanName</span></div>
+        </div>
+        <StatusBadge Css="@Ui.Css(Run.Outcome)" Text="@Ui.Label(Run.Outcome)" />
+    </div>
+
+    <div class="progress"><div class="progress-bar" style="width: @(Ui.Percent(Run.FinishedCount, Run.TotalCount))%"></div></div>
+    <div class="muted">@Run.FinishedCount of @Run.TotalCount steps | @Ui.Elapsed(Run.StartedAt, Run.EndedAt)</div>
+
+    <div class="mini-groups">
+        @foreach (var group in GroupBuilder.Build(Run.Steps, s => s.Group, s => s.Sequence))
+        {
+            var summary = GroupBuilder.Summarize(group.Items.Select(s => s.Status));
+            <span class="mini @Ui.Css(summary.Status)" title="@group.Heading: @summary.Finished of @summary.Total">@summary.Finished/@summary.Total</span>
+        }
+    </div>
+
+    @if (Run.NeedsAttention)
+    {
+        <div class="tile-alert">Needs attention: approval or retry required.</div>
+    }
+
+    <div class="tile-actions">
+        <a class="btn primary small" href="runs/@Run.Id">Open</a>
+        @if (Run.IsActive)
+        {
+            <button class="btn danger small" @onclick="Abort">Abort</button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Run Run { get; set; } = default!;
+
+    private void Abort() => Coordinator.Abort(Run.Id);
+}

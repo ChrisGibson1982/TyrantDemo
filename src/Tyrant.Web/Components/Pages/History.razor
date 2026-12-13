@@ -1,0 +1,83 @@
+@page "/history"
+@inject IRunHistoryStore HistoryStore
+@inject CustomerStore CustomerStore
+
+<PageTitle>History | Tyrant</PageTitle>
+
+<h1>History</h1>
+
+@if (HistoryStore.Notice is not null)
+{
+    <div class="banner warn">@HistoryStore.Notice</div>
+}
+
+<div class="toolbar">
+    <label class="inline">Customer
+        <select value="@_customerId" @onchange="e => ChooseCustomer(e.Value?.ToString())">
+            <option value="">All customers</option>
+            @foreach (var c in _customers)
+            {
+                <option value="@c.Id">@c.Name</option>
+            }
+        </select>
+    </label>
+    <label class="inline">Environment
+        <select value="@_environmentId" @onchange="e => _environmentId = e.Value?.ToString() ?? string.Empty">
+            <option value="">All environments</option>
+            @foreach (var env in EnvironmentChoices())
+            {
+                <option value="@env.Id">@env.Name</option>
+            }
+        </select>
+    </label>
+</div>
+
+@{
+    var runs = HistoryStore.List(
+        string.IsNullOrEmpty(_customerId) ? null : _customerId,
+        string.IsNullOrEmpty(_environmentId) ? null : _environmentId);
+}
+
+@if (runs.Count == 0)
+{
+    <div class="empty"><p>No runs recorded yet.</p></div>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>Customer</th><th>Environment</th><th>Plan</th><th>Started</th><th>Ended</th><th>Outcome</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var run in runs)
+            {
+                <tr>
+                    <td>@run.CustomerName</td>
+                    <td>@run.EnvironmentName</td>
+                    <td>@run.PlanName</td>
+                    <td>@Ui.DateTime(run.StartedAt)</td>
+                    <td>@Ui.DateTime(run.EndedAt)</td>
+                    <td><StatusBadge Css="@Ui.Css(run.Outcome)" Text="@Ui.Label(run.Outcome)" /></td>
+                    <td><a class="btn small" href="history/@run.Id">View</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<Customer> _customers = Array.Empty<Customer>();
+    private string _customerId = "";
+    private string _environmentId = "";
+
+    protected override void OnInitialized() => _customers = CustomerStore.Load().Customers;
+
+    private void ChooseCustomer(string? customerId)
+    {
+        _customerId = customerId ?? string.Empty;
+        _environmentId = string.Empty;
+    }
+
+    private IEnumerable<CustomerEnvironment> EnvironmentChoices() =>
+        _customers.FirstOrDefault(c => c.Id == _customerId)?.Environments ?? Array.Empty<CustomerEnvironment>();
+}
