@@ -1,4 +1,5 @@
 using Tyrant.Core.Engine;
+using Tyrant.Core.Engine.Actions;
 using Tyrant.Core.Planning;
 using Tyrant.Core.Storage;
 using Tyrant.Web.Components;
@@ -23,11 +24,6 @@ builder.Services.AddSingleton(new ActionSimulatorRegistry());
 builder.Services.AddSingleton<RunCoordinator>();
 
 var app = builder.Build();
-
-if (!app.Environment.IsDevelopment())
-{
-    app.UseExceptionHandler("/Error", createScopeForStatusCodePages: true);
-}
 
 app.UseStaticFiles();
 app.UseAntiforgery();
