@@ -9,6 +9,21 @@ and you choose which one to run.
 
 This is a demo: it simulates the work rather than performing real deployments.
 
+## Running it
+
+Needs the .NET 10 SDK.
+
+```bash
+dotnet run --project src/Tyrant.Web      # http://localhost:5080
+dotnet test                              # unit tests
+```
+
+- **Plans** are JSON files in `src/Tyrant.Web/data/plans/`. Drop in a new file and it appears as a card. Each step has `sequence`, `group` (the heading it is shown under), `name`, `description`, `ownerGroup`, `actionType` (`script`, `api`, `manual`, `healthCheck`, `aiSkill`), `requirement` (`mandatory` or `optional`; only optional steps can be skipped), `prerequisites` and `params`.
+- **Scripted failures:** add `"failOnAttempts": [1]` to a step's `params` and it fails on those attempts, so retry, skip and abort are repeatable on demand.
+- **Customers and environments** are in `src/Tyrant.Web/data/customers.json`. The add dialogs are show-only.
+- **History** is saved to `src/Tyrant.Web/data/history/runs.json`.
+- **Speed:** set `Simulation:SpeedFactor` in `appsettings.json` (2 is twice as fast).
+
 ## Spec-driven development
 
 This repo uses [GitHub Spec Kit](https://github.com/github/spec-kit). The `.specify/` folder and the

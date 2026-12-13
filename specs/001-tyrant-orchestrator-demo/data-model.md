@@ -139,7 +139,7 @@ waiting ──(prerequisites satisfied)──► running ──(success)──�
 - `running` while any step is not in a final state and the run has not been aborted.
 - `completed` when every mandatory step is `completed` (optional steps may be `completed` or `skipped`).
 - `aborted` when the presenter aborts.
-- `failed` only when the engine itself hits an unexpected error it cannot recover from (for example a simulator throws). A step failing is normal and is not a failed run: it pauses that branch and offers retry, skip (optional only) or abort.
+- `failed` is kept for a run that cannot continue for an unexpected reason. In practice a step failing is normal and is not a failed run: it pauses that branch and offers retry, skip (optional only) or abort. If a simulator throws unexpectedly, that step is marked failed and can be retried or aborted like any other.
 - `interrupted` when the application stops while the run is active.
 
 ## Validation rules mapped to requirements

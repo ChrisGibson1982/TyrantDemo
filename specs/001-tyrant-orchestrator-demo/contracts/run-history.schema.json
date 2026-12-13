@@ -41,6 +41,7 @@
         "ownerGroup": { "type": "string" },
         "actionType": { "enum": ["script", "api", "manual", "healthCheck", "aiSkill"] },
         "requirement": { "enum": ["mandatory", "optional"] },
+        "prerequisites": { "type": "array", "items": { "type": "integer" } },
         "status": { "enum": ["waiting", "running", "awaitingApproval", "completed", "failed", "skipped", "notRun"] },
         "attempts": { "type": "integer", "minimum": 0 },
         "startedAt": { "type": ["string", "null"], "format": "date-time" },
