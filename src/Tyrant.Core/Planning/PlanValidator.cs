@@ -102,7 +102,7 @@ public static class PlanValidator
             }
         }
 
-        if (graphOk && parsed.Count == rawSteps.Count)
+        if (graphOk && sequenceCounts.All(kv => kv.Value == 1) && parsed.Count == rawSteps.Count)
         {
             var cycle = FindCycle(parsed.Select(p => (p.Raw.Sequence!.Value, p.Raw.Prerequisites!.Distinct().ToList())).ToList());
             if (cycle.Count > 0)
