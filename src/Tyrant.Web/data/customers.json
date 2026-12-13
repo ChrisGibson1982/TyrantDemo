@@ -1,0 +1,80 @@
+{
+  "customers": [
+    {
+      "id": "contoso",
+      "name": "Contoso",
+      "environments": [
+        {
+          "id": "prod",
+          "name": "Production"
+        },
+        {
+          "id": "staging",
+          "name": "Staging"
+        },
+        {
+          "id": "uat",
+          "name": "UAT"
+        }
+      ]
+    },
+    {
+      "id": "fabrikam",
+      "name": "Fabrikam",
+      "environments": [
+        {
+          "id": "prod",
+          "name": "Production"
+        },
+        {
+          "id": "staging",
+          "name": "Staging"
+        },
+        {
+          "id": "demo",
+          "name": "Demo"
+        }
+      ]
+    },
+    {
+      "id": "northwind",
+      "name": "Northwind Traders",
+      "environments": [
+        {
+          "id": "prod",
+          "name": "Production"
+        },
+        {
+          "id": "staging",
+          "name": "Staging"
+        },
+        {
+          "id": "uat",
+          "name": "UAT"
+        },
+        {
+          "id": "training",
+          "name": "Training"
+        }
+      ]
+    },
+    {
+      "id": "adventure-works",
+      "name": "Adventure Works",
+      "environments": [
+        {
+          "id": "prod",
+          "name": "Production"
+        },
+        {
+          "id": "uat",
+          "name": "UAT"
+        },
+        {
+          "id": "sandbox",
+          "name": "Sandbox"
+        }
+      ]
+    }
+  ]
+}

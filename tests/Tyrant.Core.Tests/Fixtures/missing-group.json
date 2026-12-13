@@ -1,0 +1,15 @@
+{
+  "name": "Fixture plan",
+  "description": "A plan used by tests.",
+  "steps": [
+    {
+      "sequence": 1,
+      "name": "Step 1",
+      "description": "Does a thing.",
+      "ownerGroup": "Team",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": []
+    }
+  ]
+}

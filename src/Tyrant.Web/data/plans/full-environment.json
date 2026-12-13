@@ -1,0 +1,415 @@
+{
+  "id": "full-environment",
+  "name": "Full environment",
+  "description": "Bring up a complete production-grade environment after infrastructure and microservices are deployed: readiness, access, data, rollout, monitoring and handover.",
+  "steps": [
+    {
+      "sequence": 1,
+      "group": "1. Environment readiness",
+      "name": "Verify subscription and quotas",
+      "description": "Check the Azure subscription has the quota and policies the environment needs.",
+      "ownerGroup": "Cloud Platform",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": [],
+      "params": {
+        "pipeline": "verify-subscription",
+        "durationSeconds": 3
+      }
+    },
+    {
+      "sequence": 2,
+      "group": "1. Environment readiness",
+      "name": "Reserve environment name and network range",
+      "description": "Reserve the environment name and an address range in the inventory service.",
+      "ownerGroup": "Cloud Platform",
+      "actionType": "api",
+      "requirement": "mandatory",
+      "prerequisites": [],
+      "params": {
+        "method": "POST",
+        "url": "https://inventory.example.internal/api/environments",
+        "durationSeconds": 2
+      }
+    },
+    {
+      "sequence": 3,
+      "group": "1. Environment readiness",
+      "name": "Confirm infrastructure is healthy",
+      "description": "Check that the deployed Azure resources report a healthy state.",
+      "ownerGroup": "Cloud Platform",
+      "actionType": "healthCheck",
+      "requirement": "mandatory",
+      "prerequisites": [
+        1,
+        2
+      ],
+      "params": {
+        "check": "All resource groups report provisioning state Succeeded",
+        "expect": "healthy",
+        "durationSeconds": 3
+      }
+    },
+    {
+      "sequence": 4,
+      "group": "1. Environment readiness",
+      "name": "Platform sign-off to proceed",
+      "description": "The platform lead confirms the infrastructure is ready for configuration.",
+      "ownerGroup": "Platform Team",
+      "actionType": "manual",
+      "requirement": "mandatory",
+      "prerequisites": [
+        3
+      ],
+      "params": {
+        "instructions": "Review the infrastructure summary and confirm it is ready for configuration."
+      }
+    },
+    {
+      "sequence": 5,
+      "group": "2. Identity and access",
+      "name": "Create managed identities and role assignments",
+      "description": "Create managed identities for each microservice and assign least-privilege roles.",
+      "ownerGroup": "Security Team",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": [
+        4
+      ],
+      "params": {
+        "pipeline": "create-identities",
+        "durationSeconds": 4
+      }
+    },
+    {
+      "sequence": 6,
+      "group": "2. Identity and access",
+      "name": "Grant Key Vault access to services",
+      "description": "Give each microservice identity read access to its Key Vault secrets.",
+      "ownerGroup": "Security Team",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": [
+        5
+      ],
+      "params": {
+        "pipeline": "grant-keyvault-access",
+        "durationSeconds": 3
+      }
+    },
+    {
+      "sequence": 7,
+      "group": "2. Identity and access",
+      "name": "Register application in identity provider",
+      "description": "Register the environment's applications and redirect addresses.",
+      "ownerGroup": "Security Team",
+      "actionType": "api",
+      "requirement": "mandatory",
+      "prerequisites": [
+        4
+      ],
+      "params": {
+        "method": "POST",
+        "url": "https://login.example.internal/api/apps",
+        "durationSeconds": 3
+      }
+    },
+    {
+      "sequence": 8,
+      "group": "2. Identity and access",
+      "name": "Security access review",
+      "description": "The security team reviews the access that was granted and approves it.",
+      "ownerGroup": "Security Team",
+      "actionType": "manual",
+      "requirement": "mandatory",
+      "prerequisites": [
+        6,
+        7
+      ],
+      "params": {
+        "instructions": "Review the role assignments and app registration, then approve."
+      }
+    },
+    {
+      "sequence": 9,
+      "group": "3. Data and configuration",
+      "name": "Run database migrations",
+      "description": "Apply schema migrations for every service database.",
+      "ownerGroup": "Data Team",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": [
+        8
+      ],
+      "params": {
+        "pipeline": "db-migrate-all",
+        "durationSeconds": 5
+      }
+    },
+    {
+      "sequence": 10,
+      "group": "3. Data and configuration",
+      "name": "Seed reference data",
+      "description": "Load the standard reference data sets.",
+      "ownerGroup": "Data Team",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": [
+        9
+      ],
+      "params": {
+        "pipeline": "seed-reference-data",
+        "durationSeconds": 3
+      }
+    },
+    {
+      "sequence": 11,
+      "group": "3. Data and configuration",
+      "name": "Load tenant configuration",
+      "description": "Push the tenant configuration to the configuration service.",
+      "ownerGroup": "Release Engineering",
+      "actionType": "api",
+      "requirement": "mandatory",
+      "prerequisites": [
+        8
+      ],
+      "params": {
+        "method": "PUT",
+        "url": "https://config.example.internal/api/tenants/current",
+        "durationSeconds": 3
+      }
+    },
+    {
+      "sequence": 12,
+      "group": "3. Data and configuration",
+      "name": "Review configuration against standards",
+      "description": "An AI skill compares the tenant configuration with the engineering standards and reports differences.",
+      "ownerGroup": "Release Engineering",
+      "actionType": "aiSkill",
+      "requirement": "optional",
+      "prerequisites": [
+        11
+      ],
+      "params": {
+        "skill": "config-review",
+        "prompt": "Compare the tenant configuration with the engineering baseline and list anything unusual.",
+        "result": "Compared 148 settings against the baseline.\nTwo settings differ: cache TTL is 120s (baseline 300s) and retry count is 5 (baseline 3).\nNo security-relevant differences found.",
+        "durationSeconds": 4
+      }
+    },
+    {
+      "sequence": 13,
+      "group": "4. Service rollout",
+      "name": "Deploy core microservices",
+      "description": "Roll out the core microservices to the new environment.",
+      "ownerGroup": "Release Engineering",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": [
+        10,
+        11
+      ],
+      "params": {
+        "pipeline": "deploy-core-services",
+        "durationSeconds": 5,
+        "failOnAttempts": [
+          1
+        ],
+        "failureMessage": "Slot swap timed out for orders-service (simulated failure; retry should succeed)."
+      }
+    },
+    {
+      "sequence": 14,
+      "group": "4. Service rollout",
+      "name": "Deploy background workers",
+      "description": "Roll out the queue consumers and scheduled jobs.",
+      "ownerGroup": "Release Engineering",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": [
+        13
+      ],
+      "params": {
+        "pipeline": "deploy-workers",
+        "durationSeconds": 4
+      }
+    },
+    {
+      "sequence": 15,
+      "group": "4. Service rollout",
+      "name": "Warm up caches",
+      "description": "Pre-load caches so the first customer requests are fast.",
+      "ownerGroup": "Release Engineering",
+      "actionType": "script",
+      "requirement": "optional",
+      "prerequisites": [
+        13
+      ],
+      "params": {
+        "pipeline": "warm-caches",
+        "durationSeconds": 3,
+        "failOnAttempts": [
+          1,
+          2,
+          3
+        ],
+        "failureMessage": "Cache warm-up could not reach the pricing service (simulated; this step is optional and can be skipped)."
+      }
+    },
+    {
+      "sequence": 16,
+      "group": "4. Service rollout",
+      "name": "Verify services report healthy",
+      "description": "Check every microservice health endpoint.",
+      "ownerGroup": "Operations",
+      "actionType": "healthCheck",
+      "requirement": "mandatory",
+      "prerequisites": [
+        13,
+        14
+      ],
+      "params": {
+        "check": "All service health endpoints return 200",
+        "expect": "22 of 22 services healthy",
+        "durationSeconds": 3
+      }
+    },
+    {
+      "sequence": 17,
+      "group": "5. Monitoring and alerting",
+      "name": "Configure Application Insights and Log Analytics",
+      "description": "Connect the services to monitoring and set retention.",
+      "ownerGroup": "Operations",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": [
+        13
+      ],
+      "params": {
+        "pipeline": "configure-monitoring",
+        "durationSeconds": 4
+      }
+    },
+    {
+      "sequence": 18,
+      "group": "5. Monitoring and alerting",
+      "name": "Create alert rules and dashboards",
+      "description": "Create the standard alert rules and service level dashboards.",
+      "ownerGroup": "Operations",
+      "actionType": "api",
+      "requirement": "mandatory",
+      "prerequisites": [
+        17
+      ],
+      "params": {
+        "method": "POST",
+        "url": "https://monitor.example.internal/api/alert-rules",
+        "durationSeconds": 3
+      }
+    },
+    {
+      "sequence": 19,
+      "group": "5. Monitoring and alerting",
+      "name": "Summarise baseline telemetry",
+      "description": "An AI skill summarises the first telemetry so the team knows what normal looks like.",
+      "ownerGroup": "Operations",
+      "actionType": "aiSkill",
+      "requirement": "optional",
+      "prerequisites": [
+        16,
+        17
+      ],
+      "params": {
+        "skill": "telemetry-summary",
+        "prompt": "Summarise request rate, latency and error rate for the first 10 minutes.",
+        "result": "Request rate steady at about 45 per second.\nMedian latency 82 ms, 95th percentile 240 ms.\nError rate 0.1 percent, all from warm-up requests.",
+        "durationSeconds": 4
+      }
+    },
+    {
+      "sequence": 20,
+      "group": "5. Monitoring and alerting",
+      "name": "Confirm alert path works",
+      "description": "Fire a test alert and confirm it reaches the on-call channel.",
+      "ownerGroup": "Operations",
+      "actionType": "healthCheck",
+      "requirement": "mandatory",
+      "prerequisites": [
+        18
+      ],
+      "params": {
+        "check": "Test alert delivered to on-call channel",
+        "expect": "alert received",
+        "durationSeconds": 3
+      }
+    },
+    {
+      "sequence": 21,
+      "group": "6. Handover",
+      "name": "End-to-end smoke test",
+      "description": "Run the customer journey smoke test against the new environment.",
+      "ownerGroup": "Operations",
+      "actionType": "healthCheck",
+      "requirement": "mandatory",
+      "prerequisites": [
+        16,
+        20
+      ],
+      "params": {
+        "check": "Smoke test journeys pass",
+        "expect": "12 of 12 journeys passed",
+        "durationSeconds": 4
+      }
+    },
+    {
+      "sequence": 22,
+      "group": "6. Handover",
+      "name": "Draft handover notes",
+      "description": "An AI skill drafts handover notes from the run so far.",
+      "ownerGroup": "Customer Success",
+      "actionType": "aiSkill",
+      "requirement": "optional",
+      "prerequisites": [
+        21
+      ],
+      "params": {
+        "skill": "handover-notes",
+        "prompt": "Draft handover notes for the customer success team from this deployment.",
+        "result": "Environment is live and healthy.\nOne optional step was skipped or retried; see the run log.\nNext check-in recommended after 24 hours.",
+        "durationSeconds": 3
+      }
+    },
+    {
+      "sequence": 23,
+      "group": "6. Handover",
+      "name": "Customer success confirms handover",
+      "description": "Customer success confirms they have what they need to take over.",
+      "ownerGroup": "Customer Success",
+      "actionType": "manual",
+      "requirement": "mandatory",
+      "prerequisites": [
+        21
+      ],
+      "params": {
+        "instructions": "Confirm you have the handover details and the environment is ready for the customer."
+      }
+    },
+    {
+      "sequence": 24,
+      "group": "6. Handover",
+      "name": "Mark environment ready in inventory",
+      "description": "Update the inventory so the environment shows as ready.",
+      "ownerGroup": "Cloud Platform",
+      "actionType": "api",
+      "requirement": "mandatory",
+      "prerequisites": [
+        23
+      ],
+      "params": {
+        "method": "PATCH",
+        "url": "https://inventory.example.internal/api/environments/current",
+        "durationSeconds": 2
+      }
+    }
+  ]
+}

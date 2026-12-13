@@ -1,0 +1,205 @@
+{
+  "id": "trial-environment",
+  "name": "Trial environment",
+  "description": "A lighter plan for short-lived trial and demo environments: fewer checks, no data seeding, one approval.",
+  "steps": [
+    {
+      "sequence": 1,
+      "group": "1. Provision",
+      "name": "Verify subscription and quotas",
+      "description": "Check the subscription has capacity for a trial environment.",
+      "ownerGroup": "Cloud Platform",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": [],
+      "params": {
+        "pipeline": "verify-subscription",
+        "durationSeconds": 2
+      }
+    },
+    {
+      "sequence": 2,
+      "group": "1. Provision",
+      "name": "Reserve environment name",
+      "description": "Reserve the trial environment name.",
+      "ownerGroup": "Cloud Platform",
+      "actionType": "api",
+      "requirement": "mandatory",
+      "prerequisites": [],
+      "params": {
+        "method": "POST",
+        "url": "https://inventory.example.internal/api/environments",
+        "durationSeconds": 2
+      }
+    },
+    {
+      "sequence": 3,
+      "group": "1. Provision",
+      "name": "Confirm infrastructure is healthy",
+      "description": "Check the trial resources are healthy.",
+      "ownerGroup": "Cloud Platform",
+      "actionType": "healthCheck",
+      "requirement": "mandatory",
+      "prerequisites": [
+        1,
+        2
+      ],
+      "params": {
+        "check": "Resource groups report Succeeded",
+        "expect": "healthy",
+        "durationSeconds": 2
+      }
+    },
+    {
+      "sequence": 4,
+      "group": "2. Configure",
+      "name": "Create managed identities",
+      "description": "Create identities for the trial services.",
+      "ownerGroup": "Security Team",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": [
+        3
+      ],
+      "params": {
+        "pipeline": "create-identities",
+        "durationSeconds": 3
+      }
+    },
+    {
+      "sequence": 5,
+      "group": "2. Configure",
+      "name": "Load trial configuration",
+      "description": "Push the trial tenant configuration.",
+      "ownerGroup": "Release Engineering",
+      "actionType": "api",
+      "requirement": "mandatory",
+      "prerequisites": [
+        3
+      ],
+      "params": {
+        "method": "PUT",
+        "url": "https://config.example.internal/api/tenants/current",
+        "durationSeconds": 2
+      }
+    },
+    {
+      "sequence": 6,
+      "group": "2. Configure",
+      "name": "Review configuration",
+      "description": "An AI skill checks the trial configuration for anything unusual.",
+      "ownerGroup": "Release Engineering",
+      "actionType": "aiSkill",
+      "requirement": "optional",
+      "prerequisites": [
+        5
+      ],
+      "params": {
+        "skill": "config-review",
+        "prompt": "Check the trial configuration against the trial baseline.",
+        "result": "Compared 62 settings against the trial baseline.\nNo differences found.",
+        "durationSeconds": 3
+      }
+    },
+    {
+      "sequence": 7,
+      "group": "3. Deploy",
+      "name": "Deploy core microservices",
+      "description": "Roll out the core services in trial mode.",
+      "ownerGroup": "Release Engineering",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": [
+        4,
+        5
+      ],
+      "params": {
+        "pipeline": "deploy-core-services",
+        "durationSeconds": 4
+      }
+    },
+    {
+      "sequence": 8,
+      "group": "3. Deploy",
+      "name": "Sales approval to open the trial",
+      "description": "Sales confirms the trial can be opened to the customer.",
+      "ownerGroup": "Customer Success",
+      "actionType": "manual",
+      "requirement": "mandatory",
+      "prerequisites": [
+        7
+      ],
+      "params": {
+        "instructions": "Confirm the trial customer is ready and the trial can be opened."
+      }
+    },
+    {
+      "sequence": 9,
+      "group": "3. Deploy",
+      "name": "Warm up caches",
+      "description": "Pre-load caches for the trial.",
+      "ownerGroup": "Release Engineering",
+      "actionType": "script",
+      "requirement": "optional",
+      "prerequisites": [
+        7
+      ],
+      "params": {
+        "pipeline": "warm-caches",
+        "durationSeconds": 2
+      }
+    },
+    {
+      "sequence": 10,
+      "group": "4. Verify",
+      "name": "Verify services report healthy",
+      "description": "Check all services are healthy.",
+      "ownerGroup": "Operations",
+      "actionType": "healthCheck",
+      "requirement": "mandatory",
+      "prerequisites": [
+        7
+      ],
+      "params": {
+        "check": "Service health endpoints return 200",
+        "expect": "all services healthy",
+        "durationSeconds": 3
+      }
+    },
+    {
+      "sequence": 11,
+      "group": "4. Verify",
+      "name": "Smoke test",
+      "description": "Run the short smoke test.",
+      "ownerGroup": "Operations",
+      "actionType": "healthCheck",
+      "requirement": "mandatory",
+      "prerequisites": [
+        8,
+        10
+      ],
+      "params": {
+        "check": "Smoke test journeys pass",
+        "expect": "4 of 4 journeys passed",
+        "durationSeconds": 3
+      }
+    },
+    {
+      "sequence": 12,
+      "group": "4. Verify",
+      "name": "Mark trial environment ready",
+      "description": "Update the inventory.",
+      "ownerGroup": "Cloud Platform",
+      "actionType": "api",
+      "requirement": "mandatory",
+      "prerequisites": [
+        11
+      ],
+      "params": {
+        "method": "PATCH",
+        "url": "https://inventory.example.internal/api/environments/current",
+        "durationSeconds": 2
+      }
+    }
+  ]
+}

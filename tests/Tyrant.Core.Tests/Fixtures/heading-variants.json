@@ -1,0 +1,53 @@
+{
+  "name": "Fixture plan",
+  "description": "A plan used by tests.",
+  "steps": [
+    {
+      "sequence": 1,
+      "group": "Setup",
+      "name": "Step 1",
+      "description": "Does a thing.",
+      "ownerGroup": "Team",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": []
+    },
+    {
+      "sequence": 2,
+      "group": "  setup ",
+      "name": "Step 2",
+      "description": "Does a thing.",
+      "ownerGroup": "Team",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": [
+        1
+      ]
+    },
+    {
+      "sequence": 3,
+      "group": "SETUP",
+      "name": "Step 3",
+      "description": "Does a thing.",
+      "ownerGroup": "Team",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": [
+        1
+      ]
+    },
+    {
+      "sequence": 4,
+      "group": "Deploy",
+      "name": "Step 4",
+      "description": "Does a thing.",
+      "ownerGroup": "Team",
+      "actionType": "script",
+      "requirement": "mandatory",
+      "prerequisites": [
+        2,
+        3
+      ]
+    }
+  ]
+}
