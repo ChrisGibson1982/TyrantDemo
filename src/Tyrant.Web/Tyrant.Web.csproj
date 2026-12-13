@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Tyrant.Web</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Tyrant.Core\Tyrant.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Ship plans and customers next to the app. -->
+    <Content Update="data\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

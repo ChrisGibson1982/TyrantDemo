@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Tyrant.Core</RootNamespace>
+  </PropertyGroup>
+</Project>
