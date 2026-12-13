@@ -6,6 +6,13 @@
 
 <h1>History</h1>
 
+@{
+    // Read the runs first: loading is what detects (and moves aside) an unreadable file and sets the notice.
+    var runs = HistoryStore.List(
+        string.IsNullOrEmpty(_customerId) ? null : _customerId,
+        string.IsNullOrEmpty(_environmentId) ? null : _environmentId);
+}
+
 @if (HistoryStore.Notice is not null)
 {
     <div class="banner warn">@HistoryStore.Notice</div>
@@ -31,12 +38,6 @@
         </select>
     </label>
 </div>
-
-@{
-    var runs = HistoryStore.List(
-        string.IsNullOrEmpty(_customerId) ? null : _customerId,
-        string.IsNullOrEmpty(_environmentId) ? null : _environmentId);
-}
 
 @if (runs.Count == 0)
 {

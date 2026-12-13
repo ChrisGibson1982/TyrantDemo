@@ -214,9 +214,13 @@ Per plan.md: `src/Tyrant.Core/` (engine, models, storage), `src/Tyrant.Web/` (Bl
 - [X] T089 [P] Add `tests/Tyrant.Core.Tests/Planning/ShippedDataTests.cs` that loads every shipped plan in `src/Tyrant.Web/data/plans/` and the shipped customers file and asserts they are valid and available (SC-007, SC-008).
 - [X] T090 [P] Update `README.md` with prerequisites, `dotnet run --project src/Tyrant.Web`, how to add a plan by dropping a JSON file in `data/plans/`, how scripted failures work (`failOnAttempts`) and the `Simulation:SpeedFactor` setting.
 - [X] T091 [P] Review `src/Tyrant.Web/wwwroot/css/tyrant.css` and the pages for projector legibility: no important text below about 16px, status never conveyed by colour alone, six run tiles fit on a 1080p display (FR-020, SC-004).
-- [ ] T092 Walk through every scenario in `specs/001-tyrant-orchestrator-demo/quickstart.md` against the running app and record any gaps; confirm the full sample run finishes in under 3 minutes (SC-002).
+- [X] T092 Walk through every scenario in `specs/001-tyrant-orchestrator-demo/quickstart.md` against the running app and record any gaps; confirm the full sample run finishes in under 3 minutes (SC-002). Done 2026-12-13 in Chrome against `ASPNETCORE_ENVIRONMENT=Development`: scenarios 1 to 14, 16 and 17 pass; 15 passes for plans but has two gaps (T096, T097). Full plan finished in 1m 08s with prompt approvals (SC-002). Notes: scenario 11 is enforced in the UI (the active environment is disabled and labelled "(deploying)"), the coordinator refusal is covered by unit tests; scenario 14 needs a graceful stop (Ctrl+C), a hard kill (`Stop-Process`) cannot record `interrupted`, and shutdown took about 14s; the History page expand controls were not separately exercised.
 - [X] T093 Confirm the workflow in `.github/workflows/ci.yml` passes on the default branch (restore, build, all tests) and fix any failures.
 - [ ] T094 Run `/speckit-analyze` to check spec, plan and tasks stay consistent after implementation.
+- [X] T096 [US6] Show the history-file notice on the first visit. In `src/Tyrant.Web/Components/Pages/History.razor` the banner reads `HistoryStore.Notice` before `List()` has read and quarantined a corrupt `runs.json`, so the "could not be read ... moved aside as runs.json.bad" message only appears on the second visit. Load the runs first (for example in `OnInitialized`) and then read the notice; add a test (FR-019, quickstart scenario 15).
+- [X] T097 [US8] Keep the customers-file notice accurate and visible. A corrupt `customers.json` is renamed to `.bad` on the first load, so every later `CustomerStore.Load()` reports "customers.json was not found" and the real reason is lost; the notice also only shows inside the Deploy dialog, not in `MainLayout.razor` as T074 describes. Cache the first load's notices (or report the existing `.bad` file) and show them in `MainLayout.razor`; extend `CustomerStoreTests` for a second load after corruption (FR-019, quickstart scenario 15).
+- [ ] T098 Serve `/_framework/blazor.web.js` outside the Development environment (for example `app.MapStaticAssets()` or `UseStaticWebAssets`), so launching without `ASPNETCORE_ENVIRONMENT=Development` does not silently disable the UI (root cause of T095). Optional hardening.
+- [X] T095 [US9] Group expansion did nothing on `/plans/{planId}`. Cause: the app was launched with `--no-launch-profile`, so `ASPNETCORE_ENVIRONMENT` was not `Development` and `/_framework/blazor.web.js` returned 404; Blazor never started and no button worked. Not a code defect. Verified in Chrome: with `ASPNETCORE_ENVIRONMENT=Development`, **Expand all** shows all 24 steps. Follow-up still open under T092: confirm the same controls in `RunView.razor` and `HistoryRun.razor`, and consider serving the framework script outside Development (for example `MapStaticAssets`) so a non-Development launch does not silently break the UI. Run with `dotnet run --project src/Tyrant.Web` (launch profile) or set `ASPNETCORE_ENVIRONMENT=Development`.
 
 ---
 ## Dependencies & Execution Order
@@ -286,8 +290,8 @@ Start screen, plan detail with collapsed groups, deploy three customers on two p
 
 ## Notes
 
-- 94 tasks in total; 46 are marked [P].
-- Per story: US1 18, US2 5, US3 6, US4 7, US5 7, US6 6, US7 6, US8 5, US9 5; the rest are Setup, Foundational and Polish.
+- 98 tasks in total; 46 are marked [P].
+- Per story: US1 18, US2 5, US3 6, US4 7, US5 7, US6 7, US7 6, US8 6, US9 6; the rest are Setup, Foundational and Polish.
 - Commit after each task or logical group. Check CI after each push.
 
 
